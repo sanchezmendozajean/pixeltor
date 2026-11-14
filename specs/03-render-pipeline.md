@@ -13,12 +13,12 @@ Lo que se ve en el lienzo = lo que se exporta, bit a bit. El render es **determi
 ## Rasterización de formas (sin suavizado)
 
 1. **Aplanar** (flatten) curvas Bézier a polilíneas con tolerancia 0,1 px (subdivisión adaptativa).
-2. **Relleno**: escaneo por líneas (scanline) con muestreo en el **centro del píxel**; un píxel se pinta si su centro está dentro según la regla `nonzero` o `evenodd`. Resultado: máscara de cobertura binaria (0/255).
+2. **Relleno**: escaneo por líneas (scanline) con muestreo en el **centro del píxel**; un píxel se pinta si su centro está dentro según la regla `nonzero` o `evenodd`. **Regla única de pixel art**: el relleno incluye además el contorno de 1 px de su propio borde (paso 3), de modo que un relleno y un contorno del mismo trazado coinciden. Cuando el borde cae exactamente sobre una línea de la rejilla, el píxel que se añade es el del lado del relleno. Resultado: máscara de cobertura binaria (0/255).
 3. **Contorno**:
-   - Ancho 1 px + `align: center`: algoritmo tipo Bresenham sobre la polilínea, con **pixel-perfect** opcional (eliminar el píxel que forma una "L" en diagonales, como Aseprite).
+   - Ancho 1 px + `align: center`: **un píxel por columna (o por fila)**. En un tramo más horizontal que vertical se pinta, en cada columna cuyo centro cae en el tramo, el píxel que contiene a la curva en ese centro; en uno más vertical, lo mismo por filas. La regla es local: no depende del punto de partida, del sentido del recorrido ni de dónde se corte el trazado. Los extremos libres se prolongan medio píxel y las esquinas marcadas (giro > 45°) parten la polilínea. **Pixel-perfect** opcional (eliminar el píxel que forma una "L" en diagonales, como Aseprite).
    - Ancho > 1 o alineación inside/outside: generar el **polígono de contorno** (offset con uniones y remates) y rellenarlo con la misma regla de centro de píxel. `inside` = intersección con el relleno; `outside` = contorno menos relleno.
    - `offset` (contornos múltiples): el contorno n se genera sobre el trazado desplazado `offset` px, permitiendo apilar varios contornos concéntricos.
-4. **Elipses paramétricas** sin rotación (o con rotación múltiplo de 90°) DEBEN usar el **algoritmo de punto medio** para obtener círculos de pixel art limpios y simétricos. Con rotación arbitraria, se usa el camino genérico.
+4. **Elipses**: una elipse (paramétrica o trazado) se dibuja con su curva de Bézier de 4 anclas. Sin rotar ni escalar, la curva se encoge medio píxel respecto a la caja, para que sus extremos caigan en el centro de los píxeles del borde; con esta regla los círculos salen limpios y simétricos y coinciden con la elipse de punto medio salvo en unos pocos diámetros. De 1 o 2 px de lado se dibuja la caja de píxeles. Una elipse y su conversión en trazado dan exactamente los mismos píxeles.
 5. **Rectángulos** alineados a ejes con coordenadas enteras se rellenan directamente (rápido).
 6. **Pintura** (relleno/contorno): la máscara se combina con el `Paint`:
    - Sólido: color directo.

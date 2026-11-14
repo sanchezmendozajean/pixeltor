@@ -419,7 +419,13 @@ export class ShapeTools {
 
   // ---------- creación ----------
 
+  /** Forma que se dibuja arrastrando: siempre un trazado Bézier, no una forma paramétrica. */
   private build(tool: string, d: NonNullable<typeof this.drag>): Shape | null {
+    const sh = this.buildParametric(tool, d)
+    return sh && toEditablePath(sh)
+  }
+
+  private buildParametric(tool: string, d: NonNullable<typeof this.drag>): Shape | null {
     const t = useToolsStore()
     const x = Math.min(d.x0, d.x1)
     const y = Math.min(d.y0, d.y1)

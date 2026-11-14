@@ -173,8 +173,9 @@ export interface Anchor {
   type: 'corner' | 'smooth' | 'symmetric';
 }
 
-// Las formas paramétricas (rect, ellipse, polygon, star) se pueden convertir a 'path'
-// con "Objeto › Convertir en trazado" (pierden los parámetros, no los píxeles).
+// Las herramientas ya dibujan 'path'. Las formas paramétricas (rect, ellipse, polygon, star) de
+// archivos antiguos se pueden convertir a 'path' con "Objeto › Convertir en trazado" (pierden los
+// parámetros, no los píxeles).
 
 // ---------- Apariencia ----------
 

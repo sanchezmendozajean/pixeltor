@@ -80,7 +80,7 @@ test('crear rectángulo y elipse, seleccionar, mover y estampar', async () => {
   await page.screenshot({ path: 'test-results/f2-estampado.png' })
 })
 
-test('escalar con la caja, convertir en trazado y mover un ancla', async () => {
+test('escalar con la caja y mover un ancla', async () => {
   // Partimos de un lienzo limpio: nuevo documento 64×64 con el atajo y el diálogo.
   await page.keyboard.press('Control+n')
   await page.locator('#nw').fill('64')
@@ -109,12 +109,9 @@ test('escalar con la caja, convertir en trazado y mover un ancla', async () => {
   await page.locator('.pt-ptab', { hasText: 'Historial' }).click()
   await expect(page.getByRole('button', { name: 'Escalar' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Objeto' }).click()
-  await page.getByRole('menuitem', { name: 'Convertir en trazado' }).click()
-  await expect(page.getByRole('button', { name: 'Convertir en trazado' })).toBeVisible()
-
+  // el rectángulo ya es un trazado Bézier: no hace falta convertirlo
   await page.keyboard.press('a')
-  // el ancla de la esquina del rectángulo convertido está en el centro de su último píxel
+  // el ancla de la esquina del rectángulo está en el centro de su último píxel
   await page.mouse.move(cx + corner(70) - zoom / 2, cy + corner(70) - zoom / 2)
   await page.mouse.down()
   await page.mouse.move(cx + 90, cy + 50, { steps: 5 })

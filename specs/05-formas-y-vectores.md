@@ -18,6 +18,8 @@ Una forma **siempre** se ve como su resultado pixelado. Su trazado vectorial (l�
 
 ## Creación
 
+**Toda forma que se dibuja es un trazado Bézier** (anclas y tiradores editables), no una forma paramétrica: no hay salto de píxeles al editarla. Las formas paramétricas (`rect`, `ellipse`, `polygon`, `star`) siguen existiendo en el modelo para abrir archivos antiguos y se dibujan con la misma geometría que su trazado. Mientras se arrastra, la vista previa es ya el trazado final.
+
 - **Rectángulo** (`M`): arrastrar. Clic sin arrastrar abre diálogo de ancho/alto. Esquinas redondeadas con los **widgets de radio** (círculos internos arrastrables, como Illustrator) o desde el panel Propiedades (cada esquina independiente con candado de enlace).
 - **Elipse** (`L`), **Polígono**, **Estrella**: igual; polígono/estrella cambian número de lados/puntas con flechas ↑/↓ durante el arrastre.
 - **Línea** (`\`): arrastrar; `Shift` limita a 0°/45°/90° y también a **ángulos de pixel art** (1:1, 1:2, 2:1, 1:3, 3:1) cuando la opción "Ángulos de pixel art" está activa.
@@ -33,7 +35,7 @@ Las nuevas formas toman la **apariencia actual** (relleno/contorno de la barra d
 - Arrastrar mueve; `Alt+arrastrar` duplica; `Shift` limita a ejes.
 - Tiradores de la caja: escalar (`Shift` proporcional, `Alt` desde el centro); cerca de una esquina por fuera: **rotar** (`Shift` = pasos de 15°; con "Ángulos de pixel art" activo, también 90° exactos).
 - Doble clic en un grupo = **modo aislamiento** (como Illustrator): el resto se atenúa; `Esc` sale.
-- Las transformaciones se guardan en `transform`; las formas paramétricas mantienen sus parámetros (un rectángulo rotado sigue siendo rectángulo).
+- Las transformaciones se guardan en `transform`; las formas paramétricas antiguas mantienen sus parámetros (un rectángulo rotado sigue siendo rectángulo).
 
 ### Herramienta Selección directa (A)
 - Seleccionar anclas por clic o marco; mover anclas y tiradores; `Shift` limita. Las anclas caen en el centro de un píxel; los **tiradores son libres** (posición subpíxel, sin ajuste a píxel ni a guías).

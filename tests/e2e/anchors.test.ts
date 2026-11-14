@@ -37,12 +37,7 @@ test('con la pluma: clic en un segmento añade un ancla y clic en un ancla la el
   await page.mouse.down()
   await page.mouse.move(cx + 60, cy + 60, { steps: 4 })
   await page.mouse.up()
-  await page.keyboard.press('Control+k')
-  await page
-    .getByRole('dialog', { name: 'Paleta de comandos' })
-    .locator('input')
-    .fill('convertir en trazado')
-  await page.keyboard.press('Enter')
+  // las formas ya se dibujan como trazados Bézier: no hace falta convertirlas
 
   const hist = page.locator('.pt-ptab', { hasText: 'Historial' })
   await hist.click()
@@ -77,12 +72,7 @@ test('Ctrl con la pluma mueve un ancla y Alt+arrastrar saca los tiradores', asyn
   await page.mouse.down()
   await page.mouse.move(cx + 60, cy + 60, { steps: 4 })
   await page.mouse.up()
-  await page.keyboard.press('Control+k')
-  await page
-    .getByRole('dialog', { name: 'Paleta de comandos' })
-    .locator('input')
-    .fill('convertir en trazado')
-  await page.keyboard.press('Enter')
+  // las formas ya se dibujan como trazados Bézier: no hace falta convertirlas
   await page.locator('.pt-ptab', { hasText: 'Historial' }).click()
   const entries = (name: string) => page.locator('.hist').getByRole('button', { name })
 
