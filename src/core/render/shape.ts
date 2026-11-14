@@ -2,7 +2,6 @@
 
 import { Bitmap } from '../raster/bitmap'
 import { compositeAt, compositeOver } from '../raster/blend'
-import { ellipseMasks } from '../raster/ellipse'
 import {
   type Coverage,
   coverageSub,
@@ -15,6 +14,7 @@ import {
 import { type Polyline, thickStroke, thinStroke } from '../raster/stroke'
 import { apply, flattenCubic, isTranslateOnly, multiply } from '../geometry/geometry'
 import type {
+  Anchor,
   GradientPaint,
   GroupShape,
   Mat2D,
@@ -76,13 +76,37 @@ function localLines(s: Shape): Polyline[] {
       return [{ pts, closed: true }]
     }
     case 'ellipse': {
-      const n = Math.max(24, Math.ceil(Math.max(s.rx, s.ry) * 4))
-      const pts: Vec2[] = []
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2
-        pts.push({ x: Math.cos(a) * s.rx, y: Math.sin(a) * s.ry })
-      }
-      return [{ pts, closed: true }]
+      // Misma geometría que su trazado Bézier (`toEditablePath`): sin rotar ni escalar, los
+      // extremos caen en el centro de los píxeles del borde, medio píxel dentro de la caja.
+      const k = isTranslateOnly(s.transform) ? 0.5 : 0
+      const rx = Math.max(0, s.rx - k)
+      const ry = Math.max(0, s.ry - k)
+      // de 1 o 2 px de lado no hay curva que valga: la caja de píxeles
+      if (k > 0 && (s.rx <= 1 || s.ry <= 1))
+        return [
+          {
+            closed: true,
+            pts: [
+              { x: -rx, y: -ry },
+              { x: rx, y: -ry },
+              { x: rx, y: ry },
+              { x: -rx, y: ry }
+            ]
+          }
+        ]
+      const K = 0.5522847498
+      const an = (p: Vec2, i: Vec2, o: Vec2): Anchor => ({ p, in: i, out: o, type: 'smooth' })
+      return [
+        flattenSubPath({
+          closed: true,
+          anchors: [
+            an({ x: rx, y: 0 }, { x: rx, y: -ry * K }, { x: rx, y: ry * K }),
+            an({ x: 0, y: ry }, { x: rx * K, y: ry }, { x: -rx * K, y: ry }),
+            an({ x: -rx, y: 0 }, { x: -rx, y: ry * K }, { x: -rx, y: -ry * K }),
+            an({ x: 0, y: -ry }, { x: -rx * K, y: -ry }, { x: rx * K, y: -ry })
+          ]
+        })
+      ]
     }
     case 'line':
       return [{ pts: [s.a, s.b], closed: false }]
@@ -124,18 +148,6 @@ export function shapeLines(s: Shape): Polyline[] {
   }))
 }
 
-/** Rectángulo de píxeles de una elipse paramétrica sin rotar, o null si necesita el camino genérico. */
-function ellipsePixelRect(s: Shape): [number, number, number, number] | null {
-  if (s.kind !== 'ellipse' || !isTranslateOnly(s.transform)) return null
-  const cx = s.transform[4]
-  const cy = s.transform[5]
-  const x0 = Math.round(cx - s.rx)
-  const y0 = Math.round(cy - s.ry)
-  const x1 = Math.max(x0, Math.round(cx + s.rx) - 1)
-  const y1 = Math.max(y0, Math.round(cy + s.ry) - 1)
-  return [x0, y0, x1, y1]
-}
-
 export interface ShapeMasks {
   fill: Coverage
   /** Contorno de 1 px centrado ya calculado por el camino rápido, si existe. */
@@ -156,25 +168,58 @@ export function isPixelCentered(s: PathShape): boolean {
   )
 }
 
+/** Área con signo (en pantalla) de un polígono. */
+function signedArea(pts: Vec2[]): number {
+  let a = 0
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length]!
+    a += p.x * q.y - q.x * p.y
+  })
+  return a
+}
+
+function contains(poly: Vec2[], p: Vec2): boolean {
+  let inside = false
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i]!
+    const b = poly[j]!
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x)
+      inside = !inside
+  }
+  return inside
+}
+
+/**
+ * Contornos cerrados con el lado del relleno de cada uno: el del interior de su polígono, o el
+ * exterior si está dentro de un número impar de los demás (un hueco).
+ */
+function fillSides(lines: Polyline[]): Polyline[] {
+  return lines.map((l, i) => {
+    const depth = lines.filter((o, j) => j !== i && o.pts.length > 2 && contains(o.pts, l.pts[0]!))
+    const hole = depth.length % 2 === 1
+    const own = signedArea(l.pts) < 0 ? -1 : 1
+    return { pts: l.pts, closed: true, inward: (hole ? -own : own) as 1 | -1 }
+  })
+}
+
 function fillMask(s: Shape, lines: Polyline[], w: number, h: number): ShapeMasks {
   if (s.kind === 'line') return { fill: emptyCoverage(w, h) }
-  const er = ellipsePixelRect(s)
-  if (er) {
-    const m = ellipseMasks(er[0], er[1], er[2], er[3], w, h)
-    return { fill: m.fill, thin: m.outline }
-  }
   const rule = s.kind === 'path' ? s.fillRule : 'nonzero'
   // Un trazado con todas las anclas en centros de píxel pinta también los píxeles que su
   // contorno atraviesa por el centro; así el contorno y el dibujo coinciden.
   const fill = s.kind === 'path' && isPixelCentered(s) ? fillPolygonsClosed : fillPolygons
-  return {
-    fill: fill(
-      lines.map((l) => l.pts),
-      rule,
-      w,
-      h
-    )
-  }
+  const cov = fill(
+    lines.map((l) => l.pts),
+    rule,
+    w,
+    h
+  )
+  // Regla única de relleno (convención del pixel art): el relleno incluye el contorno de 1 px de su
+  // propio borde, así que un relleno y un contorno del mismo trazado coinciden (y una elipse
+  // convertida en trazado da los mismos píxeles que la elipse).
+  const edge = thinStroke(fillSides(lines), true, w, h)
+  for (let i = 0; i < cov.length; i++) if (edge[i]) cov[i] = 255
+  return { fill: cov }
 }
 
 function strokeMask(st: Stroke, lines: Polyline[], m: ShapeMasks, w: number, h: number): Coverage {

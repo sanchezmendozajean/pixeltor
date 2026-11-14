@@ -407,3 +407,36 @@ describe('contorno de 1 px de trazados', () => {
     }
   })
 })
+
+describe('una elipse convertida en trazado conserva sus píxeles', () => {
+  it('relleno, contorno y ambos, con diámetros pares e impares', () => {
+    // como las crea la herramienta: caja de w×h píxeles enteros con origen entero
+    const boxes: [number, number][] = [
+      [2, 2],
+      [3, 3],
+      [6, 6],
+      [7, 7],
+      [10, 10],
+      [17, 17],
+      [24, 24],
+      [25, 25],
+      [23, 13],
+      [14, 21],
+      [13, 8]
+    ]
+    for (const [w, h] of boxes) {
+      for (const [fill, stroke] of [
+        [RED, null],
+        [null, RED],
+        [RED, RED]
+      ] as const) {
+        const s = DocumentSession.create(40, 40)
+        const e = makeEllipse(5 + w / 2, 4 + h / 2, w / 2, h / 2, makeAppearance(fill, stroke))
+        addShape(s, e)
+        const before = render(s).data.slice()
+        convertToPath(s, [e.id])
+        expect(render(s).data, `${w}×${h} ${!!fill}/${!!stroke}`).toEqual(before)
+      }
+    }
+  })
+})

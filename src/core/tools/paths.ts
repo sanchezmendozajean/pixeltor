@@ -44,6 +44,17 @@ export function toEditablePath(sh: Shape): PathShape {
             radius: sh.radius
           })
         : toPath({ ...sh, rx: Math.max(0, sh.rx - 0.5), ry: Math.max(0, sh.ry - 0.5) })
+    if (sh.kind === 'ellipse' && (sh.rx <= 1 || sh.ry <= 1)) {
+      // de 1 o 2 px de lado: la caja de píxeles (mismo criterio que el render de la elipse)
+      const x = Math.max(0, sh.rx - 0.5)
+      const y = Math.max(0, sh.ry - 0.5)
+      p.subpaths = [
+        {
+          closed: true,
+          anchors: [corner(-x, -y), corner(x, -y), corner(x, y), corner(-x, y)]
+        }
+      ]
+    }
     const shift = (v: Vec2 | null): Vec2 | null => v && { x: v.x + 0.5, y: v.y + 0.5 }
     for (const sp of p.subpaths)
       for (const an of sp.anchors) {
@@ -52,7 +63,9 @@ export function toEditablePath(sh: Shape): PathShape {
           an.in = shift(an.in)
           an.out = shift(an.out)
         }
-        centerAnchor(p.transform, an)
+        // las anclas del rectángulo van al centro de un píxel; las de la elipse no: en un diámetro
+        // par las de arriba y abajo caen en una línea de la rejilla y moverlas rompe la simetría
+        if (sh.kind === 'rect') centerAnchor(p.transform, an)
       }
     return p
   }

@@ -6,6 +6,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ### Cambiado
 
+- **Relleno de formas**: regla única, el relleno incluye el contorno de 1 px de su borde (en los empates con la rejilla cae hacia el interior). Una forma rellena y su contorno coinciden.
+- **Elipse**: se dibuja con la geometría de su trazado Bézier, así que convertirla en trazado no cambia ningún píxel. 14 de los diámetros de 1 a 64 px varían en 8-16 píxeles (los polos quedan algo más redondos); el resto es idéntico.
 - **Contorno de 1 px de trazados**: nueva regla local de un píxel por columna (o fila) según la pendiente, sin depender del recorrido. Un círculo Bézier da los mismos píxeles que la elipse y cortar un trazado ya no altera los del resto.
 - **Tiradores**: se mueven libres (subpíxel), sin encajarse en los píxeles ni en las guías; las anclas siguen en el centro del píxel.
 - **Bienvenida**: nuevo estilo con tarjetas alineadas a la izquierda, tarjeta Personalizado que abre el diálogo Nuevo y recientes en filas.

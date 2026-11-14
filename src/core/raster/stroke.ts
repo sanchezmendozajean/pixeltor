@@ -7,6 +7,11 @@ import { type Coverage, emptyCoverage, fillPolygons } from './scan'
 export interface Polyline {
   pts: Vec2[]
   closed: boolean
+  /**
+   * Solo para rellenos: lado del relleno respecto al sentido del recorrido (+1 = a la izquierda en
+   * (-dy, dx), -1 = a la derecha). Un tramo que cae justo sobre la rejilla pinta el píxel de ese lado.
+   */
+  inward?: 1 | -1
 }
 
 export interface StrokeGeom {
@@ -39,7 +44,8 @@ function sweepSegment(
   b: Vec2,
   extA: boolean,
   extB: boolean,
-  push: (x: number, y: number) => void
+  push: (x: number, y: number) => void,
+  inward = 0
 ): void {
   const dx = b.x - a.x
   const dy = b.y - a.y
@@ -53,9 +59,16 @@ function sweepSegment(
   const s = Math.sign(du)
   const us = u0 - (extA ? 0.5 * s : 0)
   const ue = u0 + du + (extB ? 0.5 * s : 0)
+  // Con `inward` (±1 = orientación del trazado), un tramo que cae justo sobre una línea de la
+  // rejilla pinta el píxel del lado interior y no el de abajo/derecha.
+  // normal interior (-dy, dx)·inward, en la componente del eje secundario
+  const side = (horizontal ? dx : -dy) * inward
+  const tie = inward === 0 ? 0 : Math.sign(side)
   const emit = (c: number): void => {
     const v = v0 + dv * ((c + 0.5 - u0) / du)
-    const f = Math.floor(v + EPS)
+    const near = Math.round(v)
+    const f =
+      tie !== 0 && Math.abs(v - near) < EPS ? (tie > 0 ? near : near - 1) : Math.floor(v + EPS)
     if (horizontal) push(c, f)
     else push(f, c)
   }
@@ -67,6 +80,7 @@ function sweepSegment(
 export function thinStroke(lines: Polyline[], perfect: boolean, w: number, h: number): Coverage {
   const cov = emptyCoverage(w, h)
   for (const l of lines) {
+    const inward = l.inward ?? 0
     const pts = dedupe(l.pts)
     if (l.closed && pts.length > 1) {
       const f = pts[0]!
@@ -104,17 +118,23 @@ export function thinStroke(lines: Polyline[], perfect: boolean, w: number, h: nu
       const first = ri === 0
       const last = ri === runs.length - 1
       // los extremos de la ejecución que no son extremos libres caen en una esquina: su píxel es el del vértice
-      if (!(open && first)) push(Math.floor(run[0]!.x), Math.floor(run[0]!.y))
+      const vertex = (v: Vec2): void => {
+        const onGrid = (n: number): boolean => Math.abs(n - Math.round(n)) < EPS
+        if (inward !== 0 && (onGrid(v.x) || onGrid(v.y))) return
+        push(Math.floor(v.x), Math.floor(v.y))
+      }
+      if (!(open && first)) vertex(run[0]!)
       for (let i = 0; i + 1 < run.length; i++)
         sweepSegment(
           run[i]!,
           run[i + 1]!,
           open && first && i === 0,
           open && last && i + 2 === run.length,
-          push
+          push,
+          inward
         )
       const tail = run[run.length - 1]!
-      if (!(open && last) || run.length === 1) push(Math.floor(tail.x), Math.floor(tail.y))
+      if (!(open && last) || run.length === 1) vertex(tail)
       if (perfect) seq = pixelPerfect(seq)
       for (const [x, y] of seq) if (x >= 0 && y >= 0 && x < w && y < h) cov[y * w + x] = 255
     })

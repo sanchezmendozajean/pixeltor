@@ -1,3 +1,3 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`rasterizador de formas > círculos de 3 a 64 px son simétricos y con el área esperada 1`] = `"a7db8193ad2e432f6ac2935e84c57c0db7e30433b10763f9176bfd210ca8e5cd"`;
+exports[`rasterizador de formas > círculos de 3 a 64 px son simétricos y con el área esperada 1`] = `"6fa53eef38390ff87a2330d1100aefaea268933c37a9c1711121d62fe81ef397"`;
