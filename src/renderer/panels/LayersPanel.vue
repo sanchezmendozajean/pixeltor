@@ -20,6 +20,16 @@ import { useUiStore } from '@/stores/ui'
 import { actionLabel, execute, isChecked, isEnabled } from '@/actions/registry'
 import { t, type I18nKey } from '@/i18n'
 
+/** Icono de cada tipo de espejo en el menú. */
+const MIRROR_ICONS: Record<(typeof MIRROR_TYPES)[number], string> = {
+  v: 'mirrorV',
+  h: 'mirrorH',
+  vh: 'mirrorVH',
+  d45: 'mirror45',
+  d135: 'mirror135',
+  'd45-135': 'mirror45135'
+}
+
 const docs = useDocumentsStore()
 const ui = useUiStore()
 const editing = ref<string | null>(null)
@@ -233,6 +243,7 @@ onBeforeUnmount(() => {
           <span class="pt-mi__ic"
             ><PtIcon v-if="isChecked(`layer.mirror.${m}`)" name="check"
           /></span>
+          <span class="pt-mi__ic pt-mi__ic--type"><PtIcon :name="MIRROR_ICONS[m]" /></span>
           {{ actionLabel(`layer.mirror.${m}`) }}
         </div>
         <div class="pt-msep" role="separator" />
@@ -243,6 +254,7 @@ onBeforeUnmount(() => {
           @click="pickMirror('layer.mirror.off')"
         >
           <span class="pt-mi__ic" />
+          <span class="pt-mi__ic pt-mi__ic--type"><PtIcon name="clear" /></span>
           {{ actionLabel('layer.mirror.off') }}
         </div>
       </div>
@@ -397,6 +409,12 @@ onBeforeUnmount(() => {
   position: fixed;
   z-index: 80;
   min-width: 220px;
+}
+.mirrormenu .pt-mi {
+  padding-left: 48px; /* marca de verificación + icono del tipo */
+}
+.mirrormenu .pt-mi__ic--type {
+  left: 28px;
 }
 .mirrormenu .pt-mi:hover:not(.is-disabled) {
   background: var(--accent-solid);
