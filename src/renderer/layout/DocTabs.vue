@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import PtIcon from '@/components/PtIcon.vue'
-import { closeAll, closeOthers, closeWorkspace } from '@/app/documentOps'
+import { closeAll, closeOthers, closeWorkspace, openFile } from '@/app/documentOps'
 import { useDocumentsStore } from '@/stores/documents'
 import { t } from '@/i18n'
 
@@ -33,10 +33,43 @@ onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', dismiss, true)
   document.removeEventListener('keydown', dismiss, true)
 })
+
+/** Arrastrar archivos desde el sistema a la barra de pestañas los abre. */
+const dropping = ref(false)
+const hasFiles = (e: DragEvent): boolean => !!e.dataTransfer?.types.includes('Files')
+
+function onDragOver(e: DragEvent): void {
+  if (!hasFiles(e)) return
+  e.preventDefault()
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
+  dropping.value = true
+}
+function onDragLeave(e: DragEvent): void {
+  // ignora los eventos al pasar entre hijos
+  if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null))
+    dropping.value = false
+}
+async function onDrop(e: DragEvent): Promise<void> {
+  dropping.value = false
+  if (!hasFiles(e)) return
+  e.preventDefault()
+  const paths = [...(e.dataTransfer?.files ?? [])]
+    .map((f) => window.pixeltor.files.pathOf(f))
+    .filter(Boolean)
+  for (const p of paths) await openFile(p)
+}
 </script>
 
 <template>
-  <div class="pt-doctabs" role="tablist" :aria-label="t('docs.tabs')">
+  <div
+    class="pt-doctabs"
+    :class="{ 'is-dropping': dropping }"
+    role="tablist"
+    :aria-label="t('docs.tabs')"
+    @dragover="onDragOver"
+    @dragleave="onDragLeave"
+    @drop="onDrop"
+  >
     <button
       v-for="tab in docs.tabs"
       :key="tab.id"
@@ -90,6 +123,11 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.pt-doctabs.is-dropping {
+  background: var(--bg-selected);
+  outline: 1px dashed var(--accent);
+  outline-offset: -3px;
+}
 .tabmenu {
   position: fixed;
   z-index: 80;

@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, webFrame } from 'electron'
+import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
 import { IPC, type PixeltorApi, type Settings } from '@shared/ipc'
 
 const api: PixeltorApi = {
@@ -16,6 +16,7 @@ const api: PixeltorApi = {
     set: (patch) => ipcRenderer.invoke(IPC.settingsSet, patch) as Promise<Settings>
   },
   files: {
+    pathOf: (file) => webUtils.getPathForFile(file),
     open: (path) => ipcRenderer.invoke(IPC.fileOpen, path),
     openMany: (name, exts) => ipcRenderer.invoke(IPC.fileOpenMany, name, exts),
     save: (req) => ipcRenderer.invoke(IPC.fileSave, req),

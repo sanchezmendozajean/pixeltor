@@ -98,6 +98,8 @@ export interface PixeltorApi {
     set(patch: Partial<Settings>): Promise<Settings>
   }
   files: {
+    /** Ruta en disco de un archivo soltado sobre la ventana ('' si no tiene). */
+    pathOf(file: File): string
     /** Pide varios archivos (con las extensiones indicadas) y devuelve su contenido. */
     openMany(filterName: string, extensions: string[]): Promise<OpenedFile[]>
     /** Abre el diálogo (o lee `path`) y devuelve el contenido; null si se cancela. */
