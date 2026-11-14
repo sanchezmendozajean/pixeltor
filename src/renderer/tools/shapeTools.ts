@@ -227,7 +227,9 @@ export class ShapeTools {
   private radiusDrag: RectRadiusDrag | null = null
   private rotating: { rot: ShapeRotate; start: number } | null = null
   private anchorDrag: {
-    ad: AnchorDrag
+    /** Se crea al empezar a mover: al crearse convierte la forma en trazado, así que un simple clic no debe hacerlo. */
+    ad: AnchorDrag | null
+    open: () => AnchorDrag
     x0: number
     y0: number
     started: boolean
@@ -885,7 +887,8 @@ export class ShapeTools {
           : [{ subpath: hit.subpath, index: hit.index, part: hit.part }]
       this.anchorDrag = {
         // Alt sobre un tirador: se mueve solo, sin arrastrar al opuesto
-        ad: new AnchorDrag(s, hit.shapeId, targets, hit.part !== 'p' && !!mods.alt),
+        ad: null,
+        open: () => new AnchorDrag(s, hit.shapeId, targets, hit.part !== 'p' && !!mods.alt),
         x0: p.x,
         y0: p.y,
         started: false,
@@ -1041,7 +1044,7 @@ export class ShapeTools {
           dx = q.x - a.pt0.x
           dy = q.y - a.pt0.y
         }
-        a.ad.moveBy(dx, dy)
+        ;(a.ad ??= a.open()).moveBy(dx, dy)
       }
       return
     }
@@ -1189,7 +1192,7 @@ export class ShapeTools {
       return
     }
     if (this.anchorDrag) {
-      if (this.anchorDrag.started) this.anchorDrag.ad.end()
+      this.anchorDrag.ad?.end()
       this.anchorDrag = null
       this.snapLines = []
       return
@@ -1259,7 +1262,7 @@ export class ShapeTools {
       if (ws) commitLiveEdit(ws.session, 'grad-tool')
       this.gradDrag = null
     }
-    if (this.anchorDrag?.started) this.anchorDrag.ad.end()
+    this.anchorDrag?.ad?.end()
     this.anchorDrag = null
   }
 
