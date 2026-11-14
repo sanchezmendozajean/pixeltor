@@ -14,6 +14,7 @@ import {
   type Shape,
   type Vec2,
   AnchorDrag,
+  snapAnchorAxis,
   AnchorPull,
   SegmentDrag,
   type SegmentHit,
@@ -1038,7 +1039,7 @@ export class ShapeTools {
           this.snapLines = []
         } else if (a.pt0) {
           // el ancla acaba en el centro de un píxel (lo garantiza AnchorDrag); el ajuste a guías y objetos parte de ahí
-          const q = this.snapPt(Math.floor(a.pt0.x + dx) + 0.5, Math.floor(a.pt0.y + dy) + 0.5, [
+          const q = this.snapPt(snapAnchorAxis(a.pt0.x, dx), snapAnchorAxis(a.pt0.y, dy), [
             ...new Set([a.shapeId, ...this.anchorSel.map((r) => r.shapeId)])
           ])
           dx = q.x - a.pt0.x

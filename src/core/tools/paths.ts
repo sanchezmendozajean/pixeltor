@@ -206,6 +206,17 @@ function localDelta(m: Mat2D, dx: number, dy: number): Vec2 {
 export const pixelCenter = (v: number): number => Math.floor(v + 1e-9) + 0.5
 
 /**
+ * Coordenada (en un eje, de imagen) a la que se lleva un ancla en `v` tras desplazarla `d`: el
+ * centro del píxel, salvo que ya esté sobre una línea de la rejilla (los extremos de una elipse de
+ * diámetro par), que sigue sobre la rejilla para no romper la simetría al moverla.
+ */
+export function snapAnchorAxis(v: number, d: number): number {
+  const f = v - Math.floor(v)
+  if (f < 1e-6 || f > 1 - 1e-6) return Math.floor(v + d + 0.5 + 1e-9)
+  return pixelCenter(v + d)
+}
+
+/**
  * Lleva el ancla al centro del píxel más cercano (en coordenadas de imagen), con sus tiradores,
  * para que el vector quede siempre «encima» de un píxel y no entre dos.
  */
@@ -296,7 +307,7 @@ export class AnchorDrag {
         // las anclas se colocan siempre en el centro de un píxel; los tiradores las acompañan
         const m = shape.transform
         const from = apply(m, st.pt)
-        const to = { x: pixelCenter(from.x + dx), y: pixelCenter(from.y + dy) }
+        const to = { x: snapAnchorAxis(from.x, dx), y: snapAnchorAxis(from.y, dy) }
         const dl = localDelta(m, to.x - from.x, to.y - from.y)
         np = { x: st.pt.x + dl.x, y: st.pt.y + dl.y }
         a.p = np

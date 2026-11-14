@@ -92,8 +92,8 @@ describe('anclas', () => {
     d.end()
     expect(s.history.entries.length).toBe(n + 1)
     const sh = getShape(s, id) as PathShape
-    // el ancla acaba en el centro de un píxel: 0 + 4 → 4,5
-    expect(sh.subpaths[0]!.anchors[0]!.p.x).toBeCloseTo(4.5)
+    // el ancla estaba sobre una línea de la rejilla y sigue en ella: 0 + 4 → 4
+    expect(sh.subpaths[0]!.anchors[0]!.p.x).toBeCloseTo(4)
     s.undo()
     expect((getShape(s, id) as PathShape).subpaths[0]!.anchors[0]!.p.x).toBeCloseTo(0)
   })
@@ -184,7 +184,7 @@ describe('anclas en el centro de los píxeles', () => {
   const allCentered = (sh: PathShape) =>
     sh.subpaths.every((sp) => sp.anchors.every((a) => frac(a.p.x) < 1e-9 && frac(a.p.y) < 1e-9))
 
-  it('arrastrar un ancla (también con desplazamientos fraccionarios) la deja en un centro', () => {
+  it('arrastrar un ancla (también con desplazamientos fraccionarios) la deja en un centro o en la rejilla', () => {
     const { s, id } = triangle()
     for (const [dx, dy] of [
       [3, 5],
@@ -195,8 +195,10 @@ describe('anclas en el centro de los píxeles', () => {
       d.moveBy(dx, dy)
       d.end()
       const a = (getShape(s, id) as PathShape).subpaths[0]!.anchors[1]!
-      expect(frac(a.p.x)).toBeLessThan(1e-9)
-      expect(frac(a.p.y)).toBeLessThan(1e-9)
+      // un centro de píxel o, si el ancla ya estaba sobre una línea de la rejilla, otra línea
+      const lattice = (v: number) => frac(v) < 1e-9 || Math.abs(v - Math.round(v)) < 1e-9
+      expect(lattice(a.p.x)).toBe(true)
+      expect(lattice(a.p.y)).toBe(true)
     }
   })
 
@@ -438,5 +440,33 @@ describe('una elipse convertida en trazado conserva sus píxeles', () => {
         expect(render(s).data, `${w}×${h} ${!!fill}/${!!stroke}`).toEqual(before)
       }
     }
+  })
+})
+
+describe('arrastrar anclas de una elipse', () => {
+  it('mover un ancla y devolverla a su sitio no cambia ningún píxel (diámetro par e impar)', () => {
+    for (const w of [24, 25]) {
+      const s = DocumentSession.create(40, 40)
+      const e = makeEllipse(5 + w / 2, 5 + w / 2, w / 2, w / 2, makeAppearance(RED, RED))
+      addShape(s, e)
+      const before = render(s).data.slice()
+      const d = new AnchorDrag(s, e.id, [{ subpath: 0, index: 1, part: 'p' }])
+      d.moveBy(0, 4)
+      expect(render(s).data).not.toEqual(before)
+      d.moveBy(0, 0)
+      d.end()
+      expect(render(s).data, `${w}`).toEqual(before)
+    }
+  })
+
+  it('arrastrar un tirador sin moverlo no cambia ningún píxel', () => {
+    const s = DocumentSession.create(40, 40)
+    const e = makeEllipse(17, 17, 12, 12, makeAppearance(RED, RED))
+    addShape(s, e)
+    const before = render(s).data.slice()
+    const d = new AnchorDrag(s, e.id, [{ subpath: 0, index: 0, part: 'out' }])
+    d.moveBy(0, 0)
+    d.end()
+    expect(render(s).data).toEqual(before)
   })
 })
