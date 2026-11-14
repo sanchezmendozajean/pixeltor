@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { thinStroke } from '../../src/core/raster/stroke'
+import { shapeLines } from '../../src/core/render/shape'
+import { toPath } from '../../src/core/tools/paths'
 import {
   AnchorDrag,
   Bitmap,
@@ -261,7 +264,12 @@ describe('anclas en el centro de los píxeles', () => {
 describe('convertir un rectángulo en trazado', () => {
   const pixels = (s: DocumentSession, id: string): string => {
     const r = renderShape(getShape(s, id)!, s.image.width, s.image.height)
-    return r ? [...r.data].filter((_, i) => i % 4 === 3).map((v) => (v ? 1 : 0)).join('') : ''
+    return r
+      ? [...r.data]
+          .filter((_, i) => i % 4 === 3)
+          .map((v) => (v ? 1 : 0))
+          .join('')
+      : ''
   }
 
   it('lleva las anclas al centro de los píxeles sin cambiar el relleno', () => {
@@ -364,5 +372,38 @@ describe('tiradores libres (subpíxel)', () => {
     const a = (getShape(s, e.id) as PathShape).subpaths[0]!.anchors[0]!
     expect(a.out!.x).toBeCloseTo(before.x + 1.3, 9)
     expect(a.out!.y).toBeCloseTo(before.y + 2.4, 9)
+  })
+})
+
+describe('contorno de 1 px de trazados', () => {
+  const thin = (lines: ReturnType<typeof shapeLines>) => thinStroke(lines, true, 40, 40)
+  const set = (c: Uint8Array | Uint8ClampedArray) =>
+    new Set([...c].flatMap((v, i) => (v ? [i] : [])))
+
+  it('un círculo Bézier da exactamente los píxeles del contorno de la elipse', () => {
+    for (const r of [3, 5, 8, 12]) {
+      const s = DocumentSession.create(40, 40)
+      const e = makeEllipse(20, 20, r, r, makeAppearance(null, RED))
+      addShape(s, e)
+      const ref = render(s)
+      const path = toPath({ ...e, rx: r - 0.5, ry: r - 0.5 })
+      const got = set(thin(shapeLines(path)))
+      const want = set(Uint8Array.from({ length: 1600 }, (_, i) => (ref.data[i * 4 + 3] ? 1 : 0)))
+      expect([...got].sort((a, b) => a - b)).toEqual([...want].sort((a, b) => a - b))
+    }
+  })
+
+  it('es local: un tramo del trazado pinta los mismos píxeles que dentro del trazado entero', () => {
+    const e = makeEllipse(20, 20, 12, 12, makeAppearance(null, RED))
+    const [whole] = shapeLines(toPath({ ...e, rx: 11.5, ry: 11.5 }))
+    const full = set(thin([whole!]))
+    const n = whole!.pts.length
+    for (const [a, b] of [
+      [0, n >> 1],
+      [n >> 2, (3 * n) >> 2]
+    ] as const) {
+      const part = set(thin([{ pts: whole!.pts.slice(a, b + 1), closed: false }]))
+      for (const px of part) expect(full.has(px)).toBe(true)
+    }
   })
 })

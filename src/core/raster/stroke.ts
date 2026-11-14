@@ -24,7 +24,46 @@ function dedupe(pts: Vec2[]): Vec2[] {
   return out
 }
 
-/** Contorno de 1 px: Bresenham sobre los vértices (píxel = floor de la coordenada). */
+const EPS = 1e-9
+
+/**
+ * Píxeles de un segmento con la regla «un píxel por columna (o por fila)»: en un tramo más
+ * horizontal que vertical se pinta, en cada columna cuyo centro cae en el tramo, el píxel que
+ * contiene a la curva en ese centro; en uno más vertical, lo mismo por filas. La regla es local y
+ * no depende del orden ni del sentido del recorrido, así que cortar un trazado no cambia los
+ * píxeles del resto. `extA`/`extB` prolongan medio píxel el extremo (extremos libres de un trazado
+ * abierto, para que el último píxel sea el mismo que si el trazado siguiera).
+ */
+function sweepSegment(
+  a: Vec2,
+  b: Vec2,
+  extA: boolean,
+  extB: boolean,
+  push: (x: number, y: number) => void
+): void {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const horizontal = Math.abs(dx) >= Math.abs(dy)
+  // se opera en el eje principal (u) y se deshace al pintar
+  const u0 = horizontal ? a.x : a.y
+  const v0 = horizontal ? a.y : a.x
+  const du = horizontal ? dx : dy
+  const dv = horizontal ? dy : dx
+  if (Math.abs(du) < EPS) return
+  const s = Math.sign(du)
+  const us = u0 - (extA ? 0.5 * s : 0)
+  const ue = u0 + du + (extB ? 0.5 * s : 0)
+  const emit = (c: number): void => {
+    const v = v0 + dv * ((c + 0.5 - u0) / du)
+    const f = Math.floor(v + EPS)
+    if (horizontal) push(c, f)
+    else push(f, c)
+  }
+  if (s > 0) for (let c = Math.ceil(us - 0.5 - EPS); c <= Math.floor(ue - 0.5 + EPS); c++) emit(c)
+  else for (let c = Math.floor(us - 0.5 + EPS); c >= Math.ceil(ue - 0.5 - EPS); c--) emit(c)
+}
+
+/** Contorno de 1 px sobre los vértices (ver `sweepSegment`); pixel-perfect limpia las escaleras. */
 export function thinStroke(lines: Polyline[], perfect: boolean, w: number, h: number): Coverage {
   const cov = emptyCoverage(w, h)
   for (const l of lines) {
@@ -51,21 +90,34 @@ export function thinStroke(lines: Polyline[], perfect: boolean, w: number, h: nu
         if (cos < 0.7) runs.push([c])
       }
     }
-    for (const run of runs) {
+    runs.forEach((run, ri) => {
       let seq: [number, number][] = []
-      for (let i = 0; i < run.length; i++) {
-        const px = Math.floor(run[i]!.x)
-        const py = Math.floor(run[i]!.y)
-        if (i === 0) {
-          seq.push([px, py])
-          continue
-        }
-        const last = seq[seq.length - 1]!
-        for (const q of linePoints(last[0], last[1], px, py).slice(1)) seq.push(q)
+      // Une cada píxel con el anterior; si no son vecinos (cambio de eje principal) rellena el hueco.
+      const push = (x: number, y: number): void => {
+        const last = seq[seq.length - 1]
+        if (!last) seq.push([x, y])
+        else if (last[0] === x && last[1] === y) return
+        else if (Math.abs(last[0] - x) <= 1 && Math.abs(last[1] - y) <= 1) seq.push([x, y])
+        else for (const q of linePoints(last[0], last[1], x, y).slice(1)) seq.push(q)
       }
+      const open = !l.closed
+      const first = ri === 0
+      const last = ri === runs.length - 1
+      // los extremos de la ejecución que no son extremos libres caen en una esquina: su píxel es el del vértice
+      if (!(open && first)) push(Math.floor(run[0]!.x), Math.floor(run[0]!.y))
+      for (let i = 0; i + 1 < run.length; i++)
+        sweepSegment(
+          run[i]!,
+          run[i + 1]!,
+          open && first && i === 0,
+          open && last && i + 2 === run.length,
+          push
+        )
+      const tail = run[run.length - 1]!
+      if (!(open && last) || run.length === 1) push(Math.floor(tail.x), Math.floor(tail.y))
       if (perfect) seq = pixelPerfect(seq)
       for (const [x, y] of seq) if (x >= 0 && y >= 0 && x < w && y < h) cov[y * w + x] = 255
-    }
+    })
   }
   return cov
 }
