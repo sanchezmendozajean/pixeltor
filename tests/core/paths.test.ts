@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { thinStroke } from '../../src/core/raster/stroke'
 import { shapeLines } from '../../src/core/render/shape'
-import { toPath } from '../../src/core/tools/paths'
+import { snapAnchorAxis, toPath } from '../../src/core/tools/paths'
 import {
   AnchorDrag,
   Bitmap,
@@ -24,7 +24,6 @@ import {
   makeStar,
   renderShape,
   shapesBox,
-  isPixelCentered,
   pixelBounds,
   renderShapeRegion,
   type PathShape
@@ -343,8 +342,8 @@ describe('trazados con las anclas en centros de píxel', () => {
   })
 })
 
-describe('escalar un trazado centrado', () => {
-  it('sigue centrado y su caja coincide con los píxeles pintados', () => {
+describe('escalar un trazado en la rejilla de 0,5 px', () => {
+  it('su caja coincide con los píxeles pintados', () => {
     const s = DocumentSession.create(64, 64)
     const r = makeRect(7, 9, 26, 20, makeAppearance(RED, null))
     r.radius = [4, 4, 4, 4]
@@ -352,10 +351,14 @@ describe('escalar un trazado centrado', () => {
     convertToPath(s, [r.id])
     const box = shapesBox(s, [r.id])!
     const sc = new ShapeScale(s, [r.id], box)
-    sc.scaleBy({ x: box.x, y: box.y }, 1.37, 1.21)
+    // la caja nueva cae en píxeles enteros (con aristas a mitad de píxel las anclas pasan a las líneas de la rejilla)
+    sc.scaleBy(
+      { x: box.x, y: box.y },
+      Math.round(box.w * 1.37) / box.w,
+      Math.round(box.h * 1.21) / box.h
+    )
     sc.end()
     const sh = getShape(s, r.id) as PathShape
-    expect(isPixelCentered(sh)).toBe(true)
     const b = pixelBounds(renderShapeRegion(sh, 64, 64))!
     expect(shapesBox(s, [r.id])).toEqual({ x: b.x, y: b.y, w: b.w, h: b.h })
   })
@@ -456,6 +459,73 @@ describe('arrastrar anclas de una elipse', () => {
       d.moveBy(0, 0)
       d.end()
       expect(render(s).data, `${w}`).toEqual(before)
+    }
+  })
+
+  it('el ancla se encaja a múltiplos de 0.5 px, y se puede cambiar de fase (línea ↔ centro)', () => {
+    expect(snapAnchorAxis(3, 0)).toBe(3)
+    expect(snapAnchorAxis(3.5, 0)).toBe(3.5)
+    expect(snapAnchorAxis(3.5, 0.2)).toBe(3.5)
+    expect(snapAnchorAxis(3.5, 0.3)).toBe(4)
+    expect(snapAnchorAxis(3, 0.3)).toBe(3.5)
+    expect(snapAnchorAxis(3, 0.2)).toBe(3)
+    expect(snapAnchorAxis(3.5, -0.2)).toBe(3.5)
+    expect(snapAnchorAxis(3.5, -0.5)).toBe(3)
+  })
+
+  it('mover un ancla en pasos de 0.5 px y devolverla restituye los píxeles originales', () => {
+    for (const w of [24, 25]) {
+      const s = DocumentSession.create(40, 40)
+      const e = makeEllipse(5 + w / 2, 5 + w / 2, w / 2, w / 2, makeAppearance(RED, RED))
+      addShape(s, e)
+      const before = render(s).data.slice()
+      const d = new AnchorDrag(s, e.id, [{ subpath: 0, index: 1, part: 'p' }])
+      for (const dy of [0.5, 1, 1.5, 0.5, 0]) d.moveBy(0, dy)
+      d.end()
+      expect(render(s).data, `${w}`).toEqual(before)
+    }
+  })
+
+  it('escalar con la caja a un tamaño de otra paridad mantiene el círculo simétrico', () => {
+    for (const [from, to] of [
+      [24, 25],
+      [25, 24],
+      [24, 30],
+      [25, 31]
+    ] as const) {
+      const s = DocumentSession.create(50, 50)
+      const e = makeEllipse(
+        5 + from / 2,
+        5 + from / 2,
+        from / 2,
+        from / 2,
+        makeAppearance(RED, RED)
+      )
+      addShape(s, e)
+      convertToPath(s, [e.id])
+      const sc = new ShapeScale(s, [e.id], { x: 5, y: 5, w: from, h: from })
+      sc.scaleBy({ x: 5, y: 5 }, to / from, to / from)
+      sc.end()
+      const d = render(s).data
+      const alpha = (x: number, y: number): number => d[(y * 50 + x) * 4 + 3]!
+      let x0 = 50
+      let x1 = -1
+      let y0 = 50
+      let y1 = -1
+      for (let y = 0; y < 50; y++)
+        for (let x = 0; x < 50; x++)
+          if (alpha(x, y)) {
+            x0 = Math.min(x0, x)
+            x1 = Math.max(x1, x)
+            y0 = Math.min(y0, y)
+            y1 = Math.max(y1, y)
+          }
+      expect(x1 - x0 + 1, `${from}→${to} ancho`).toBe(to)
+      for (let y = y0; y <= y1; y++)
+        for (let x = x0; x <= x1; x++) {
+          expect(alpha(x, y), `${from}→${to} (${x},${y}) espejo X`).toBe(alpha(x0 + x1 - x, y))
+          expect(alpha(x, y), `${from}→${to} (${x},${y}) espejo Y`).toBe(alpha(x, y0 + y1 - y))
+        }
     }
   })
 

@@ -7,11 +7,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 ### Cambiado
 
 - **Formas**: Rectángulo, Elipse, Polígono, Estrella y Línea se dibujan directamente como trazados Bézier; ya no hay salto de píxeles al editar un ancla. Las formas paramétricas de archivos antiguos se siguen abriendo.
-- **Anclas**: un ancla sobre una línea de la rejilla (extremos de un círculo de diámetro par) la conserva al arrastrarla; arrastrar y devolver un ancla deja los mismos píxeles.
+- **Anclas**: se encajan a una rejilla de 0,5 px (centros de píxel y líneas de la rejilla), de modo que se puede cambiar de fase al arrastrar; arrastrar y devolver un ancla deja los mismos píxeles.
 - **Relleno de formas**: regla única, el relleno incluye el contorno de 1 px de su borde (en los empates con la rejilla cae hacia el interior). Una forma rellena y su contorno coinciden.
 - **Elipse**: se dibuja con la geometría de su trazado Bézier, así que convertirla en trazado no cambia ningún píxel. 14 de los diámetros de 1 a 64 px varían en 8-16 píxeles (los polos quedan algo más redondos); el resto es idéntico.
 - **Contorno de 1 px de trazados**: nueva regla local de un píxel por columna (o fila) según la pendiente, sin depender del recorrido. Un círculo Bézier da los mismos píxeles que la elipse y cortar un trazado ya no altera los del resto.
-- **Tiradores**: se mueven libres (subpíxel), sin encajarse en los píxeles ni en las guías; las anclas siguen en el centro del píxel.
+- **Tiradores**: se mueven libres (subpíxel), sin encajarse en los píxeles ni en las guías; las anclas se encajan a 0,5 px.
 - **Bienvenida**: nuevo estilo con tarjetas alineadas a la izquierda, tarjeta Personalizado que abre el diálogo Nuevo y recientes en filas.
 
 ## [0.8.3] — 2026-11-12

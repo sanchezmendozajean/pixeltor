@@ -1025,10 +1025,11 @@ export class ShapeTools {
       const a = this.anchorDrag
       if (!a.started && (p.x !== a.x0 || p.y !== a.y0)) a.started = true
       if (a.started) {
-        // tirador: desplazamiento fraccionario y sin ajuste; ancla: en píxeles enteros
+        // desplazamiento fraccionario: el tirador lo usa tal cual; el ancla se encaja luego a 0,5 px
         const free = !a.pt0 && !mods.shift
-        let dx = free ? p.fx - a.fx0 : p.x - a.x0
-        let dy = free ? p.fy - a.fy0 : p.y - a.y0
+        const frac = free || !!a.pt0
+        let dx = frac ? p.fx - a.fx0 : p.x - a.x0
+        let dy = frac ? p.fy - a.fy0 : p.y - a.y0
         if (free) {
           this.snapLines = []
         } else if (mods.shift) {
@@ -1044,7 +1045,7 @@ export class ShapeTools {
           }
           this.snapLines = []
         } else if (a.pt0) {
-          // el ancla acaba en el centro de un píxel (lo garantiza AnchorDrag); el ajuste a guías y objetos parte de ahí
+          // el ancla acaba en un múltiplo de 0,5 px (lo garantiza AnchorDrag); el ajuste a guías y objetos parte de ahí
           const q = this.snapPt(snapAnchorAxis(a.pt0.x, dx), snapAnchorAxis(a.pt0.y, dy), [
             ...new Set([a.shapeId, ...this.anchorSel.map((r) => r.shapeId)])
           ])

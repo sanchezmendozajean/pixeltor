@@ -26,7 +26,7 @@ export function handlePoint(b: HandleBox, hx: number, hy: number): { x: number; 
 /**
  * Arista de la caja que se lleva al píxel `p` al arrastrar un tirador: el tirador de la izquierda
  * o de arriba queda sobre ese píxel (arista = su inicio) y el de la derecha o de abajo también
- * (arista = su final).
+ * (arista = su final). La caja abarca píxeles completos; las anclas se encajan luego a 0,5 px.
  */
 export function edgeForPixel(f: number, h: number): number {
   return h === 0 ? Math.floor(f) : h === 1 ? Math.floor(f) + 1 : Math.round(f)

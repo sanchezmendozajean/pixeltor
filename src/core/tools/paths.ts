@@ -12,7 +12,7 @@ import {
   cloneShape
 } from '../model/shapes'
 import type { ID } from '../model/types'
-import { isPixelCentered, shapeLines } from '../render/shape'
+import { shapeLines } from '../render/shape'
 import type { DocumentSession } from '../session'
 import { findShape, layersOf, translateMat } from './shapes'
 
@@ -207,13 +207,11 @@ export const pixelCenter = (v: number): number => Math.floor(v + 1e-9) + 0.5
 
 /**
  * Coordenada (en un eje, de imagen) a la que se lleva un ancla en `v` tras desplazarla `d`: el
- * centro del píxel, salvo que ya esté sobre una línea de la rejilla (los extremos de una elipse de
- * diámetro par), que sigue sobre la rejilla para no romper la simetría al moverla.
+ * múltiplo de 0.5 px más cercano. Cubre los centros de píxel (n + 0.5) y las líneas de la rejilla
+ * (n), de modo que se puede elegir la fase (p. ej. círculos de diámetro par o impar).
  */
 export function snapAnchorAxis(v: number, d: number): number {
-  const f = v - Math.floor(v)
-  if (f < 1e-6 || f > 1 - 1e-6) return Math.floor(v + d + 0.5 + 1e-9)
-  return pixelCenter(v + d)
+  return Math.floor((v + d) * 2 + 0.5 + 1e-9) / 2
 }
 
 /**
@@ -709,22 +707,23 @@ export function shapesBox(s: DocumentSession, ids: ID[]): Box | null {
   for (const id of ids) {
     const f = findShape(s, id)
     if (!f) continue
-    // un trazado centrado ocupa también los píxeles que su contorno atraviesa: medio píxel más
-    const m = f.shape.kind === 'path' && isPixelCentered(f.shape) ? 0.5 : 0
+    // un trazado con las anclas en la rejilla de 0,5 px ocupa píxeles completos: los que su contorno
+    // atraviesa (una ancla en un centro de píxel ocupa medio píxel más); se redondea hacia fuera
+    const whole = f.shape.kind === 'path' && isOnHalfLattice(f.shape)
     for (const l of shapeLines(f.shape))
       for (const p of l.pts) {
-        x0 = Math.min(x0, p.x - m)
-        y0 = Math.min(y0, p.y - m)
-        x1 = Math.max(x1, p.x + m)
-        y1 = Math.max(y1, p.y + m)
+        x0 = Math.min(x0, whole ? Math.floor(p.x + 1e-6) : p.x)
+        y0 = Math.min(y0, whole ? Math.floor(p.y + 1e-6) : p.y)
+        x1 = Math.max(x1, whole ? Math.ceil(p.x - 1e-6) : p.x)
+        y1 = Math.max(y1, whole ? Math.ceil(p.y - 1e-6) : p.y)
       }
   }
   return x0 === Infinity ? null : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
 }
 
-/** ¿Todas las anclas del trazado están (en imagen) en esquinas de píxel, es decir, en coordenadas enteras? */
-function isOnPixelCorners(s: PathShape): boolean {
-  const whole = (v: number): boolean => Math.abs(v - Math.round(v)) < 1e-6
+/** ¿Todas las anclas del trazado están (en imagen) en la rejilla de 0,5 px (centros o esquinas de píxel)? */
+function isOnHalfLattice(s: PathShape): boolean {
+  const whole = (v: number): boolean => Math.abs(v * 2 - Math.round(v * 2)) < 1e-6
   return (
     s.subpaths.length > 0 &&
     s.subpaths.every((sp) =>
@@ -817,22 +816,20 @@ export class ShapeScale {
       if (!f) continue
       const copy = cloneShape(orig)
       scaleShape(copy, sx, sy, anchor.x, anchor.y)
-      // un trazado escalado sigue con las anclas en centros de píxel (si no, se descuadraría
-      // medio píxel de su dibujo)
-      if (copy.kind === 'path' && isPixelCentered(orig as PathShape))
-        for (const sp of copy.subpaths) for (const a of sp.anchors) centerAnchor(copy.transform, a)
-      // y uno con las anclas en esquinas de píxel (p. ej. una elipse convertida) las conserva enteras
-      else if (copy.kind === 'path' && isOnPixelCorners(orig as PathShape))
+      // un trazado con las anclas en la rejilla de 0,5 px (centros o esquinas de píxel) las conserva
+      // en ella al escalar; los tiradores acompañan al ancla sin ajustarse
+      if (copy.kind === 'path' && isOnHalfLattice(orig as PathShape))
         for (const sp of copy.subpaths)
           for (const a of sp.anchors) {
-            const r = (v: Vec2): Vec2 => {
-              const q = apply(copy.transform, v)
-              const d = localDelta(copy.transform, Math.round(q.x) - q.x, Math.round(q.y) - q.y)
-              return { x: v.x + d.x, y: v.y + d.y }
-            }
-            a.p = r(a.p)
-            if (a.in) a.in = r(a.in)
-            if (a.out) a.out = r(a.out)
+            const q = apply(copy.transform, a.p)
+            const d = localDelta(
+              copy.transform,
+              snapAnchorAxis(q.x, 0) - q.x,
+              snapAnchorAxis(q.y, 0) - q.y
+            )
+            a.p = { x: a.p.x + d.x, y: a.p.y + d.y }
+            if (a.in) a.in = { x: a.in.x + d.x, y: a.in.y + d.y }
+            if (a.out) a.out = { x: a.out.x + d.x, y: a.out.y + d.y }
           }
       f.list[f.index] = copy
     }
