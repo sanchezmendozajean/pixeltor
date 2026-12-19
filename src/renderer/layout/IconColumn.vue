@@ -3,6 +3,10 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import Panel, { type PanelTab } from './Panel.vue'
 import PtIcon from '@/components/PtIcon.vue'
+import AlignPanel from '@/panels/AlignPanel.vue'
+import GradientPanel from '@/panels/GradientPanel.vue'
+import NavigatorPanel from '@/panels/NavigatorPanel.vue'
+import PathfinderPanel from '@/panels/PathfinderPanel.vue'
 import { t, type I18nKey } from '@/i18n'
 
 interface Entry {
@@ -26,6 +30,9 @@ const GROUPS: Entry[][] = [
     { id: 'pathfinder', icon: 'pathfinder', label: 'panels.pathfinder' }
   ]
 ]
+
+/** Paneles ya implementados; el resto muestra el aviso de «fase posterior». */
+const WIRED = new Set(['navigator', 'align', 'gradient', 'pathfinder'])
 
 const open = ref<Entry | null>(null)
 const root = ref<HTMLElement | null>(null)
@@ -60,7 +67,14 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside, true)
       </button>
     </template>
     <div v-if="open" class="float">
-      <Panel :key="open.id" :tabs="tabsFor(open)" :collapsible="false" />
+      <Panel :key="open.id" :tabs="tabsFor(open)" :collapsible="false">
+        <template v-if="WIRED.has(open.id)" #[open.id]>
+          <NavigatorPanel v-if="open.id === 'navigator'" />
+          <AlignPanel v-else-if="open.id === 'align'" />
+          <GradientPanel v-else-if="open.id === 'gradient'" />
+          <PathfinderPanel v-else-if="open.id === 'pathfinder'" />
+        </template>
+      </Panel>
     </div>
   </nav>
 </template>

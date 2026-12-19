@@ -4,6 +4,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Bienvenida**: los archivos recientes muestran una miniatura (la incrustada en el `.pixeltor`, o la propia imagen en PNG/GIF).
+- **Pestañas**: el tooltip muestra la ruta del archivo.
+- **Columna de iconos**: los paneles Navegador, Alinear y Degradado ya abren su contenido real, y nuevo panel Buscatrazos (unir, restar, intersecar, excluir, trazado compuesto).
+
+### Corregido
+
+- **Selección directa**: el marco es libre (no se ajusta al píxel), como el de la Selección.
+- **Segmentos**: la tolerancia para agarrar un segmento era de 6 px de pantalla más un píxel de imagen; con zoom alto tomaba líneas lejanas. Ahora son 6 px de pantalla.
+- **Anclas**: empiezan a moverse tras 2 px de pantalla, sin tener que cruzar un píxel entero del lienzo.
+
 ## [0.9.0] — 2026-12-18
 
 ### Corregido
