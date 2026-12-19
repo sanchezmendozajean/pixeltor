@@ -11,6 +11,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 - **Columna de iconos**: los paneles Navegador, Alinear y Degradado ya abren su contenido real, y nuevo panel Buscatrazos (unir, restar, intersecar, excluir, trazado compuesto).
 - **Vista previa**: panel con reproductor propio de la animación (bucle, ping-pong, una vez; velocidad; fps efectivos), zoom ajustado o 1×–8× y fondo tablero/negro/blanco. No cambia la imagen activa ni los visores.
 
+### Cambiado
+
+- **Rendimiento del render de formas**: el contorno exterior/interior (dilatación y erosión con disco) estampa discos sobre los píxeles del borde en vez de calcular la transformada de distancia de toda la región, y la composición de formas salta píxeles transparentes y opacos. El resultado es idéntico píxel a píxel (test contra la distancia exacta); un fotograma de arrastre de ancla en 1000×1000 pasa de ~28 a ~18 ms.
+
 ### Corregido
 
 - **Selección directa**: el marco es libre (no se ajusta al píxel), como el de la Selección.

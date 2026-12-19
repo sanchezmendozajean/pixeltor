@@ -185,9 +185,80 @@ function distanceSq(src: Uint8Array, w: number, h: number, wantSet: boolean): Fl
   return d
 }
 
+/** Desplazamientos (dx, dy) enteros dentro del disco de radio `r`: dx² + dy² ≤ r². */
+function discOffsets(r: number): { dx: Int32Array; dy: Int32Array } {
+  const dx: number[] = []
+  const dy: number[] = []
+  const r2 = r * r
+  for (let y = -r; y <= r; y++)
+    for (let x = -r; x <= r; x++)
+      if (x * x + y * y <= r2) {
+        dx.push(x)
+        dy.push(y)
+      }
+  return { dx: Int32Array.from(dx), dy: Int32Array.from(dy) }
+}
+
+/**
+ * Índices de los píxeles con valor `want` que tienen algún vecino (4-vecinos, dentro del lienzo)
+ * de valor contrario. El píxel más cercano de un conjunto a cualquier píxel del otro es siempre
+ * uno de estos (si no, un vecino hacia él estaría más cerca), así que bastan para dilatar/erosionar.
+ */
+function borderPixels(c: Coverage, w: number, h: number, want: boolean): Int32Array {
+  const out: number[] = []
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x
+      if (!!c[i] !== want) continue
+      if (
+        (x > 0 && !!c[i - 1] !== want) ||
+        (x < w - 1 && !!c[i + 1] !== want) ||
+        (y > 0 && !!c[i - w] !== want) ||
+        (y < h - 1 && !!c[i + w] !== want)
+      )
+        out.push(i)
+    }
+  return Int32Array.from(out)
+}
+
+/** Con pocos píxeles de borde y radio pequeño, estampar discos es más barato que la transformada. */
+const STAMP_BUDGET = 3
+
+/**
+ * Pinta (`value` 255) o borra (0) el disco de radio `r` alrededor de cada píxel de `centers`,
+ * limitado al lienzo.
+ */
+function stampDiscs(
+  o: Uint8Array,
+  w: number,
+  h: number,
+  centers: Int32Array,
+  r: number,
+  value: number
+): void {
+  const { dx, dy } = discOffsets(r)
+  const n = dx.length
+  for (let k = 0; k < centers.length; k++) {
+    const cx = centers[k]! % w
+    const cy = (centers[k]! - cx) / w
+    for (let j = 0; j < n; j++) {
+      const x = cx + dx[j]!
+      const y = cy + dy[j]!
+      if (x >= 0 && y >= 0 && x < w && y < h) o[y * w + x] = value
+    }
+  }
+}
+
 /** Dilatación con un disco de radio `r` (distancia euclídea): el contorno exterior no se achaflana. */
 export function dilateDisc(c: Coverage, w: number, h: number, r: number): Coverage {
   if (r <= 0) return c
+  const edge = borderPixels(c, w, h, true)
+  if (edge.length * (2 * r + 1) * (2 * r + 1) <= STAMP_BUDGET * w * h) {
+    const o = new Uint8Array(c.length)
+    for (let i = 0; i < o.length; i++) if (c[i]) o[i] = 255
+    stampDiscs(o, w, h, edge, r, 255)
+    return o
+  }
   const d = distanceSq(c, w, h, true)
   const o = new Uint8Array(c.length)
   const r2 = r * r
@@ -198,6 +269,13 @@ export function dilateDisc(c: Coverage, w: number, h: number, r: number): Covera
 /** Erosión con un disco de radio `r`. Fuera del lienzo cuenta como relleno (como `erode`). */
 export function erodeDisc(c: Coverage, w: number, h: number, r: number): Coverage {
   if (r <= 0) return c
+  const edge = borderPixels(c, w, h, false)
+  if (edge.length * (2 * r + 1) * (2 * r + 1) <= STAMP_BUDGET * w * h) {
+    const o = new Uint8Array(c.length)
+    for (let i = 0; i < o.length; i++) if (c[i]) o[i] = 255
+    stampDiscs(o, w, h, edge, r, 0)
+    return o
+  }
   const d = distanceSq(c, w, h, false)
   const o = new Uint8Array(c.length)
   const r2 = r * r

@@ -102,14 +102,23 @@ export function compositeAt(
   const y0 = Math.max(r.y, oy)
   const x1 = Math.min(r.x + r.w, ox + src.width)
   const y1 = Math.min(r.y + r.h, oy + src.height)
+  const plain = opacity === 1 && mode === 'normal'
+  const D = dst.data
+  const S = src.data
   for (let y = y0; y < y1; y++)
-    for (let x = x0; x < x1; x++)
-      blendPixel(
-        dst.data,
-        (y * dst.width + x) * 4,
-        src.data,
-        ((y - oy) * src.width + (x - ox)) * 4,
-        mode,
-        opacity
-      )
+    for (let x = x0; x < x1; x++) {
+      const di = (y * dst.width + x) * 4
+      const si = ((y - oy) * src.width + (x - ox)) * 4
+      const a = S[si + 3]!
+      if (a === 0) continue
+      if (a === 255 && plain) {
+        // opaco: sustituye al destino sin aritmética de coma flotante (igual que `compositeOver`)
+        D[di] = S[si]!
+        D[di + 1] = S[si + 1]!
+        D[di + 2] = S[si + 2]!
+        D[di + 3] = 255
+        continue
+      }
+      blendPixel(D, di, S, si, mode, opacity)
+    }
 }
