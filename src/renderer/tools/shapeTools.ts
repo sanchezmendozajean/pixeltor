@@ -240,6 +240,9 @@ export class ShapeTools {
     /** Posición fraccionaria del ratón al pulsar: los tiradores se mueven libres, sin ajuste a píxel. */
     fx0: number
     fy0: number
+    /** Posición en pantalla al pulsar (umbral de arranque de los tiradores). */
+    sx0: number
+    sy0: number
   } | null = null
   private pen: { anchors: Anchor[]; dragging: boolean; base: number } | null = null
   /** Punto bajo el cursor: la pluma dibuja un segmento provisional hasta él (como Illustrator). */
@@ -902,7 +905,9 @@ export class ShapeTools {
         pt0: hit.part === 'p' ? this.anchorWorld(hit) : null,
         shapeId: hit.shapeId,
         fx0: p.fx,
-        fy0: p.fy
+        fy0: p.fy,
+        sx0: p.sx,
+        sy0: p.sy
       }
       return
     }
@@ -1023,7 +1028,12 @@ export class ShapeTools {
     }
     if (this.anchorDrag) {
       const a = this.anchorDrag
-      if (!a.started && (p.x !== a.x0 || p.y !== a.y0)) a.started = true
+      // un tirador se mueve libre (fraccionario): arranca con unos píxeles de pantalla, no al cambiar de píxel de lienzo
+      if (!a.started) {
+        if (a.pt0) {
+          if (p.x !== a.x0 || p.y !== a.y0) a.started = true
+        } else if (Math.hypot(p.sx - a.sx0, p.sy - a.sy0) >= 2) a.started = true
+      }
       if (a.started) {
         // desplazamiento fraccionario: el tirador lo usa tal cual; el ancla se encaja luego a 0,5 px
         const free = !a.pt0 && !mods.shift
