@@ -24,7 +24,7 @@ function dirName(path: string): string {
 
 async function reload(): Promise<void> {
   recent.value = (await window.pixeltor.settings.get()).recentFiles
-  const paths = recent.value
+  const paths = [...recent.value] // copia plana: un proxy reactivo no se puede clonar por IPC
   const urls = await window.pixeltor.files.thumbnails(paths).catch(() => [])
   thumbs.value = Object.fromEntries(paths.map((p, i) => [p, urls[i] ?? null]))
 }
