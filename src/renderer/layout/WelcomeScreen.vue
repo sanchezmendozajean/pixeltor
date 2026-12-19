@@ -25,7 +25,7 @@ function dirName(path: string): string {
 async function reload(): Promise<void> {
   recent.value = (await window.pixeltor.settings.get()).recentFiles
   const paths = recent.value
-  const urls = await window.pixeltor.files.thumbnails(paths)
+  const urls = await window.pixeltor.files.thumbnails(paths).catch(() => [])
   thumbs.value = Object.fromEntries(paths.map((p, i) => [p, urls[i] ?? null]))
 }
 
@@ -225,8 +225,9 @@ h2 {
   overflow: hidden;
 }
 .thumb img {
-  max-width: 100%;
-  max-height: 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   image-rendering: pixelated;
 }
 .text {
