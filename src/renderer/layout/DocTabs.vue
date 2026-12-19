@@ -78,6 +78,7 @@ async function onDrop(e: DragEvent): Promise<void> {
       :class="{ 'is-active': tab.id === docs.activeId }"
       role="tab"
       :aria-selected="tab.id === docs.activeId"
+      :title="tab.filePath ?? undefined"
       @click="docs.activate(tab.id)"
       @auxclick.middle.prevent="closeWorkspace(tab.id)"
       @contextmenu.prevent="openMenu(tab.id, $event)"
