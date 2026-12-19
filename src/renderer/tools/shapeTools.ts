@@ -316,9 +316,12 @@ export class ShapeTools {
       }
     const m = this.anchorMarquee
     if (!m) return null
-    const x = Math.min(m.x0, m.x1)
-    const y = Math.min(m.y0, m.y1)
-    return { x, y, w: Math.abs(m.x1 - m.x0) + 1, h: Math.abs(m.y1 - m.y0) + 1 }
+    return {
+      x: Math.min(m.x0, m.x1),
+      y: Math.min(m.y0, m.y1),
+      w: Math.abs(m.x1 - m.x0),
+      h: Math.abs(m.y1 - m.y0)
+    }
   }
 
   /** Elimina las anclas seleccionadas (Supr con la Selección directa). */
@@ -932,7 +935,7 @@ export class ShapeTools {
     const id = hitShape(s, p.x, p.y)
     if (!mods.shift) this.anchorSel = []
     if (id) selectShapes(s, [id])
-    else this.anchorMarquee = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, add: mods.shift }
+    else this.anchorMarquee = { x0: p.fx, y0: p.fy, x1: p.fx, y1: p.fy, add: mods.shift }
   }
 
   move(tool: string, p: Pointer, mods: Mods): void {
@@ -1022,8 +1025,8 @@ export class ShapeTools {
       return
     }
     if (this.anchorMarquee) {
-      this.anchorMarquee.x1 = p.x
-      this.anchorMarquee.y1 = p.y
+      this.anchorMarquee.x1 = p.fx
+      this.anchorMarquee.y1 = p.fy
       return
     }
     if (this.anchorDrag) {
@@ -1191,9 +1194,9 @@ export class ShapeTools {
       this.anchorMarquee = null
       this.shapeMarquee = null
       const x0 = Math.min(m.x0, m.x1)
-      const x1 = Math.max(m.x0, m.x1) + 1
+      const x1 = Math.max(m.x0, m.x1)
       const y0 = Math.min(m.y0, m.y1)
-      const y1 = Math.max(m.y0, m.y1) + 1
+      const y1 = Math.max(m.y0, m.y1)
       const s = ws.session
       // el marco toma las anclas de cualquier objeto de la capa, esté seleccionado o no
       const scope = s.activeLayer.shapes.filter((x) => x.visible && !x.locked).map((x) => x.id)
