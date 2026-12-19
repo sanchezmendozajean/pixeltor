@@ -626,6 +626,19 @@
   "navigator": {
     "label": "Vista general del lienzo"
   },
+  "preview": {
+    "label": "Vista previa de la animación",
+    "play": "Reproducir vista previa",
+    "stop": "Detener vista previa",
+    "zoom": "Zoom de la vista previa",
+    "fit": "Ajustar",
+    "background": "Fondo de la vista previa",
+    "bg": {
+      "checker": "Tablero",
+      "dark": "Negro",
+      "light": "Blanco"
+    }
+  },
   "tooloptions": {
     "size": "Tamaño",
     "pressure": "Presión",

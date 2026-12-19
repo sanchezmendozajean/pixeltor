@@ -9,6 +9,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 - **Bienvenida**: los archivos recientes muestran una miniatura (la incrustada en el `.pixeltor`, o la propia imagen en PNG/GIF).
 - **Pestañas**: el tooltip muestra la ruta del archivo.
 - **Columna de iconos**: los paneles Navegador, Alinear y Degradado ya abren su contenido real, y nuevo panel Buscatrazos (unir, restar, intersecar, excluir, trazado compuesto).
+- **Vista previa**: panel con reproductor propio de la animación (bucle, ping-pong, una vez; velocidad; fps efectivos), zoom ajustado o 1×–8× y fondo tablero/negro/blanco. No cambia la imagen activa ni los visores.
 
 ### Corregido
 
