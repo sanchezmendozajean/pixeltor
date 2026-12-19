@@ -4,6 +4,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ## [Sin publicar]
 
+## [0.9.0] — 2026-12-18
+
+### Corregido
+
+- **Tiradores**: el tirador de un ancla responde desde los primeros píxeles de pantalla, sin esperar a cruzar un píxel entero del lienzo.
+
 ### Cambiado
 
 - **Formas**: Rectángulo, Elipse, Polígono, Estrella y Línea se dibujan directamente como trazados Bézier; ya no hay salto de píxeles al editar un ancla. Las formas paramétricas de archivos antiguos se siguen abriendo.
