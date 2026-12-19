@@ -54,6 +54,7 @@ export const IPC = {
   fileExport: 'file:export',
   fileExportSet: 'file:exportSet',
   fileOpenMany: 'file:openMany',
+  fileThumbnails: 'file:thumbnails',
   paletteImport: 'palette:import',
   paletteExport: 'palette:export',
   confirmClose: 'dialog:confirmClose',
@@ -100,6 +101,8 @@ export interface PixeltorApi {
   files: {
     /** Ruta en disco de un archivo soltado sobre la ventana ('' si no tiene). */
     pathOf(file: File): string
+    /** Miniaturas (data URL) de los archivos indicados; null si no existe o no tiene. */
+    thumbnails(paths: string[]): Promise<(string | null)[]>
     /** Pide varios archivos (con las extensiones indicadas) y devuelve su contenido. */
     openMany(filterName: string, extensions: string[]): Promise<OpenedFile[]>
     /** Abre el diálogo (o lee `path`) y devuelve el contenido; null si se cancela. */

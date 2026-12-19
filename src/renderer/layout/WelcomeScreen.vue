@@ -11,6 +11,7 @@ const PRESETS = [32, 64] as const
 
 const ui = useUiStore()
 const recent = ref<string[]>([])
+const thumbs = ref<Record<string, string | null>>({})
 
 function baseName(path: string): string {
   return (path.split(/[\\/]/).pop() ?? path).replace(/\.pixeltor$/i, '')
@@ -23,6 +24,9 @@ function dirName(path: string): string {
 
 async function reload(): Promise<void> {
   recent.value = (await window.pixeltor.settings.get()).recentFiles
+  const paths = recent.value
+  const urls = await window.pixeltor.files.thumbnails(paths)
+  thumbs.value = Object.fromEntries(paths.map((p, i) => [p, urls[i] ?? null]))
 }
 
 async function openRecent(path: string): Promise<void> {
@@ -88,8 +92,13 @@ onMounted(reload)
       <ul v-if="recent.length" class="recent">
         <li v-for="p in recent" :key="p">
           <button type="button" class="entry" :title="p" @click="openRecent(p)">
-            <span class="fname">{{ baseName(p) }}</span>
-            <span class="dir">{{ dirName(p) }}</span>
+            <span class="thumb">
+              <img v-if="thumbs[p]" :src="thumbs[p]!" alt="" draggable="false" />
+            </span>
+            <span class="text">
+              <span class="fname">{{ baseName(p) }}</span>
+              <span class="dir">{{ dirName(p) }}</span>
+            </span>
           </button>
         </li>
       </ul>
@@ -189,9 +198,8 @@ h2 {
 .entry {
   width: 100%;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
+  align-items: center;
+  gap: var(--space-5);
   padding: var(--space-4) var(--space-5);
   background: transparent;
   border: 0;
@@ -203,6 +211,30 @@ h2 {
 }
 .entry:hover {
   background: var(--bg-hover);
+}
+.thumb {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: repeating-conic-gradient(var(--checker-a) 0 25%, var(--checker-b) 0 50%) 0 0/8px 8px;
+  overflow: hidden;
+}
+.thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  image-rendering: pixelated;
+}
+.text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
 }
 .fname {
   max-width: 100%;

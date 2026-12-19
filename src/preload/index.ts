@@ -18,6 +18,7 @@ const api: PixeltorApi = {
   files: {
     pathOf: (file) => webUtils.getPathForFile(file),
     open: (path) => ipcRenderer.invoke(IPC.fileOpen, path),
+    thumbnails: (paths) => ipcRenderer.invoke(IPC.fileThumbnails, paths),
     openMany: (name, exts) => ipcRenderer.invoke(IPC.fileOpenMany, name, exts),
     save: (req) => ipcRenderer.invoke(IPC.fileSave, req),
     exportPng: (req) => ipcRenderer.invoke(IPC.fileExport, req),

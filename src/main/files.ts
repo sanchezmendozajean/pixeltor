@@ -4,6 +4,7 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
+import { unzipSync } from 'fflate'
 import { addRecent, openDialogDir, rememberOpenDir, removeRecent } from './settings'
 import { IPC, type CloseChoice, type OpenedFile, type RecoveryEntry } from '@shared/ipc'
 
@@ -47,7 +48,33 @@ function parentOf(e: Electron.IpcMainInvokeEvent): BrowserWindow | undefined {
   return BrowserWindow.fromWebContents(e.sender) ?? undefined
 }
 
+const THUMB_ENTRY = 'thumbnails/document.png'
+const MAX_PLAIN_IMAGE = 2 * 1024 * 1024
+
+/** Miniatura de un archivo como data URL: la incrustada en .pixeltor, o la propia imagen (PNG/GIF). */
+async function thumbnailOf(path: string): Promise<string | null> {
+  try {
+    const ext = extname(path).toLowerCase()
+    const buf = await readFile(path)
+    let bytes: Uint8Array | undefined
+    let mime = 'image/png'
+    if (ext === '.pixeltor') {
+      bytes = unzipSync(buf, { filter: (f) => f.name === THUMB_ENTRY })[THUMB_ENTRY]
+    } else if ((ext === '.png' || ext === '.gif') && buf.byteLength <= MAX_PLAIN_IMAGE) {
+      bytes = buf
+      mime = ext === '.gif' ? 'image/gif' : 'image/png'
+    }
+    return bytes ? `data:${mime};base64,${Buffer.from(bytes).toString('base64')}` : null
+  } catch {
+    return null
+  }
+}
+
 export function registerFileHandlers(): void {
+  ipcMain.handle(IPC.fileThumbnails, (_e, paths: string[]) =>
+    Promise.all(paths.filter((p) => typeof p === 'string').map(thumbnailOf))
+  )
+
   ipcMain.handle(IPC.fileOpen, async (e, path?: string): Promise<OpenedFile | null> => {
     let target = path
     if (!target) {
