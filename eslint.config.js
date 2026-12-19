@@ -22,6 +22,15 @@ export default tseslint.config(
     languageOptions: { globals: globals.node }
   },
   {
+    // sitio web estático (navegador) y scripts de mantenimiento (Node)
+    files: ['site/**/*.js'],
+    languageOptions: { globals: globals.browser }
+  },
+  {
+    files: ['scripts/**/*.{js,mjs}'],
+    languageOptions: { globals: globals.node }
+  },
+  {
     // Regla de arquitectura: src/core es TS puro, sin DOM, Vue ni Electron.
     files: ['src/core/**/*.ts'],
     rules: {
