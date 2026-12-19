@@ -536,7 +536,7 @@ export class ShapeTools {
       return this.downDirect(p, mods)
     if (tool === 'addAnchor') {
       const id = hitShape(s, p.x, p.y, 2) ?? s.selectedShapes.find((i) => getShape(s, i))
-      if (id && addAnchorAt(s, id, p.fx, p.fy, 6 / vp.zoom + 1)) selectShapes(s, [id])
+      if (id && addAnchorAt(s, id, p.fx, p.fy, 6 / vp.zoom)) selectShapes(s, [id])
       return
     }
     if (tool === 'delAnchor' || tool === 'convAnchor') {
@@ -562,7 +562,7 @@ export class ShapeTools {
           return
         }
         for (const id of s.selectedShapes)
-          if (addAnchorAt(s, id, p.fx, p.fy, 6 / vp.zoom + 1)) return
+          if (addAnchorAt(s, id, p.fx, p.fy, 6 / vp.zoom)) return
       }
       const pt = { x: p.x + 0.5, y: p.y + 0.5 }
       // Cada ancla se imanta a guías/lienzo/objetos (por eje); si no hay imán, centro de píxel.
@@ -917,7 +917,7 @@ export class ShapeTools {
     // clic sobre un segmento de una forma seleccionada: arrastrarlo lo curva
     if (!mods.shift) {
       for (const sid of s.selectedShapes) {
-        const seg = findSegment(s, sid, p.fx, p.fy, 6 / vp.zoom + 1)
+        const seg = findSegment(s, sid, p.fx, p.fy, 6 / vp.zoom)
         if (seg) {
           this.segDrag = {
             sd: null,
@@ -1332,7 +1332,7 @@ export class ShapeTools {
       if (this.penActive || !s.selectedShapes.length) return 'pen'
       const hit = this.hitAnchor(p, near)
       if (hit && hit.part === 'p') return mods.alt ? 'pen-convert' : 'pen-minus'
-      if (s.selectedShapes.some((id) => hitSegment(s, id, p.fx, p.fy, 6 / vp.zoom + 1)))
+      if (s.selectedShapes.some((id) => hitSegment(s, id, p.fx, p.fy, 6 / vp.zoom)))
         return 'pen-plus'
       return 'pen'
     }
