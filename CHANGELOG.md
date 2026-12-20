@@ -18,7 +18,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 ### Corregido
 
 - **Selección directa**: el marco es libre (no se ajusta al píxel), como el de la Selección.
-- **Segmentos**: la tolerancia para agarrar un segmento era de 6 px de pantalla más un píxel de imagen; con zoom alto tomaba líneas lejanas. Ahora son 6 px de pantalla.
+- **Segmentos**: la tolerancia para agarrar un segmento era de 6 px de pantalla más un píxel de imagen; con zoom alto tomaba líneas lejanas. Ahora es la mayor de 6 px de pantalla o el propio píxel del trazo (±0,5 px), así que un clic sobre el borde visible lo agarra y uno a varios píxeles de distancia no.
 - **Anclas**: empiezan a moverse tras 2 px de pantalla, sin tener que cruzar un píxel entero del lienzo.
 
 ## [0.9.0] — 2026-12-18

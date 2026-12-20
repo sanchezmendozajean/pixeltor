@@ -8,6 +8,7 @@ import {
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pixelCorner } from './pixelGeometry'
 
 let app: ElectronApplication
 let page: Page
@@ -76,17 +77,12 @@ test('Ctrl con la pluma mueve un ancla y Alt+arrastrar saca los tiradores', asyn
   await page.locator('.pt-ptab', { hasText: 'Historial' }).click()
   const entries = (name: string) => page.locator('.hist').getByRole('button', { name })
 
-  // las anclas acaban en el centro de un píxel: se calcula dónde cae en pantalla
+  // las anclas del rectángulo están en el centro de un píxel: se mide dónde cae en pantalla
   const zoom =
     Number.parseInt(
       (await page.locator('.pt-viewport .pt-select.zoom').first().innerText()).replace(/D/g, ''),
       10
     ) / 100
-  const centre = (x: number, y: number) => ({
-    x: cx + (Math.floor((x - cx) / zoom) + 0.5) * zoom,
-    y: cy + (Math.floor((y - cy) / zoom) + 0.5) * zoom
-  })
-
   // pluma + Ctrl: se comporta como la selección directa y mueve el ancla
   await page.keyboard.press('p')
   const stage = page.locator('.pt-stage')
@@ -102,14 +98,15 @@ test('Ctrl con la pluma mueve un ancla y Alt+arrastrar saca los tiradores', asyn
   )
   expect(ctrlCursor).toContain('data:image/svg')
   expect(ctrlCursor).not.toBe(penCursor) // flecha de anclas en vez de pluma
-  // el ancla del rectángulo convertido está en el centro del píxel de la esquina
-  const start = centre(cx - 60, cy - 60)
+  // el ancla de la esquina superior izquierda (en el centro de su píxel) se lleva un píxel arriba y a la izquierda
+  const corner = await pixelCorner(page, cx - 60, cy - 60, zoom)
+  const start = { x: corner.x + zoom / 2, y: corner.y + zoom / 2 }
+  const moved = { x: start.x - zoom, y: start.y - zoom }
   await page.mouse.move(start.x, start.y)
   await page.mouse.down()
-  await page.mouse.move(cx - 80, cy - 80, { steps: 4 })
+  await page.mouse.move(moved.x, moved.y, { steps: 4 })
   await page.mouse.up()
   await page.keyboard.up('Control')
-  const moved = centre(cx - 80, cy - 80)
   await expect(entries('Mover ancla')).toHaveCount(1)
 
   // selección directa + Alt: arrastrar un ancla saca los tiradores
