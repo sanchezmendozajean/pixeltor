@@ -8,6 +8,7 @@ import {
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pixelCorner } from './pixelGeometry'
 
 let app: ElectronApplication
 let page: Page
@@ -104,15 +105,15 @@ test('escalar con la caja y mover un ancla', async () => {
   await page.mouse.down()
   await page.mouse.move(cx + 70, cy + 70, { steps: 6 })
   await page.mouse.up()
-  // la esquina escalada queda en la arista que sigue al píxel bajo el cursor
-  const corner = (v: number) => (Math.floor(v / zoom) + 1) * zoom
   await page.locator('.pt-ptab', { hasText: 'Historial' }).click()
   await expect(page.getByRole('button', { name: 'Escalar' })).toBeVisible()
 
   // el rectángulo ya es un trazado Bézier: no hace falta convertirlo
   await page.keyboard.press('a')
-  // el ancla de la esquina del rectángulo está en el centro de su último píxel
-  await page.mouse.move(cx + corner(70) - zoom / 2, cy + corner(70) - zoom / 2)
+  // al escalar con la caja la esquina queda sobre la rejilla (en el borde del píxel bajo el cursor);
+  // el centro del escenario no coincide con un borde de píxel, así que se mide con la barra de estado
+  const anchor = await pixelCorner(page, cx + 70, cy + 70, zoom)
+  await page.mouse.move(anchor.x, anchor.y)
   await page.mouse.down()
   await page.mouse.move(cx + 90, cy + 50, { steps: 5 })
   await page.mouse.up()
@@ -291,6 +292,12 @@ test('el selector de color aplica en vivo, Aceptar confirma y Cancelar deshace',
 
 test('Apariencia: parámetros bajo el elemento elegido, arrastrar para ordenar y pie con iconos', async () => {
   await page.keyboard.press('m')
+  // al seleccionar una forma, los indicadores de relleno/contorno copian los suyos (como en
+  // Illustrator): tras los tests de la pluma queda seleccionado un trazado abierto sin relleno
+  await page
+    .getByRole('toolbar', { name: 'Barra de control' })
+    .getByRole('checkbox', { name: 'Relleno' })
+    .check()
   await drag(60, 100, 100, 140)
   await page.locator('.pt-ptab', { hasText: 'Apariencia' }).click()
   // los botones de capa sólo se ven en la pestaña Capas

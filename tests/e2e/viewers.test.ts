@@ -75,7 +75,7 @@ test('dividir, pintar en un visor y verlo en los demás, límite de 4 y cerrar',
   await expect(views).toHaveCount(3)
 })
 
-test('presets de disposición, imagen fijada y modo mosaico', async () => {
+test('presets de disposición y modo mosaico', async () => {
   const views = page.locator('.pt-viewport')
   await page.getByRole('button', { name: 'Ventana' }).click()
   await page.getByRole('menuitem', { name: 'Disposición de visores' }).hover()
@@ -86,16 +86,23 @@ test('presets de disposición, imagen fijada y modo mosaico', async () => {
   await page.keyboard.press('Control+Alt+v')
   await expect(views).toHaveCount(2)
 
-  // fijar el segundo visor a la primera imagen
+  // mosaico en el segundo visor
+  await views.nth(1).getByRole('button', { name: 'Modo mosaico' }).click()
+  await page.getByRole('menuitem', { name: 'Repetir en X e Y' }).click()
+  await expect(views.nth(1).getByRole('button', { name: 'Modo mosaico' })).toHaveClass(/is-on/)
+})
+
+// PENDIENTE DE DECISIÓN: el commit 9d60788 quitó de la cabecera del visor el selector «Imagen»
+// (Sigue la activa / fijar a una imagen), pero specs/09-visores.md y el roadmap (F6) aún describen
+// la imagen fijada por visor y el modelo la conserva (`ViewerState.imageId`, persistida en el
+// documento). Si se restaura la interfaz, este test vuelve a valer tal cual; si se descarta, hay que
+// quitarlo y actualizar la spec.
+test.fixme('imagen fijada por visor', async () => {
+  const views = page.locator('.pt-viewport')
   await views
     .nth(1)
     .getByRole('button', { name: /^Imagen:/ })
     .click()
   await page.getByRole('menuitem', { name: /Imagen 1/ }).click()
   await expect(views.nth(1).locator('.pt-select.image')).toContainText('Imagen 1')
-
-  // mosaico en el segundo visor
-  await views.nth(1).getByRole('button', { name: 'Modo mosaico' }).click()
-  await page.getByRole('menuitem', { name: 'Repetir en X e Y' }).click()
-  await expect(views.nth(1).getByRole('button', { name: 'Modo mosaico' })).toHaveClass(/is-on/)
 })
