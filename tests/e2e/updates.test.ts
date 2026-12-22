@@ -32,24 +32,33 @@ async function openHelp(): Promise<void> {
   await page.getByRole('button', { name: 'Ayuda', exact: true }).click()
 }
 
-test('Ayuda › Buscar actualizaciones avisa de que esta instalación no se actualiza sola', async () => {
-  // en desarrollo la aplicación no está empaquetada: el diálogo nativo se sustituye por un espía
+test('Ayuda › Buscar actualizaciones avisa dentro de la aplicación de que no se actualiza sola', async () => {
+  // en desarrollo la aplicación no está empaquetada; el diálogo del sistema no debe aparecer
   await app.evaluate(({ dialog }) => {
-    const g = globalThis as unknown as { __boxes: string[] }
-    g.__boxes = []
-    dialog.showMessageBox = (async (a: unknown, b?: unknown) => {
-      const o = (b ?? a) as { message?: string }
-      g.__boxes.push(o.message ?? '')
+    const g = globalThis as unknown as { __native: number }
+    g.__native = 0
+    dialog.showMessageBox = (async () => {
+      g.__native++
       return { response: 1, checkboxChecked: false }
     }) as typeof dialog.showMessageBox
   })
   await openHelp()
   await page.getByRole('menuitem', { name: 'Buscar actualizaciones…' }).click()
-  await expect
-    .poll(() =>
-      app.evaluate(() => (globalThis as unknown as { __boxes: string[] }).__boxes.join('|'))
-    )
-    .toContain('no se actualiza sola')
+  const box = page.getByRole('alertdialog')
+  await expect(box).toBeVisible()
+  await expect(box).toContainText('Esta instalación no se actualiza sola')
+  await expect(box.getByRole('button', { name: 'Abrir página de versiones' })).toBeVisible()
+  // el botón por defecto tiene el foco, y Esc cierra el aviso como «Cerrar»
+  await expect(box.getByRole('button', { name: 'Abrir página de versiones' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(box).toHaveCount(0)
+  // el botón «Cerrar» también lo cierra
+  await openHelp()
+  await page.getByRole('menuitem', { name: 'Buscar actualizaciones…' }).click()
+  await expect(page.getByRole('alertdialog')).toBeVisible()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cerrar', exact: true }).click()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  expect(await app.evaluate(() => (globalThis as unknown as { __native: number }).__native)).toBe(0)
 })
 
 test('buscar actualizaciones al iniciar se puede desactivar y se recuerda', async () => {

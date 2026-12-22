@@ -7,6 +7,7 @@ import { actionLabel, execute, isEnabled } from '@/actions/registry'
 import { useDocumentsStore } from '@/stores/documents'
 import { useUiStore } from '@/stores/ui'
 import { t } from '@/i18n'
+import PtIcon from '@/components/PtIcon.vue'
 import StyleSwatch from './StyleSwatch.vue'
 
 const docs = useDocumentsStore()
@@ -39,59 +40,63 @@ function commitRename(): void {
 }
 
 const BUTTONS = [
-  { id: 'style.new', label: 'styles.new' },
-  { id: 'style.redefine', label: 'styles.redefine' },
-  { id: 'style.delete', label: 'styles.delete' }
+  { id: 'style.new', icon: 'styleNew' },
+  { id: 'style.redefine', icon: 'styleRedefine' },
+  { id: 'style.delete', icon: 'trash' }
 ] as const
 </script>
 
 <template>
   <div class="styles" data-testid="styles-panel">
-    <p v-if="!styles.length" class="hint">{{ t('styles.empty') }}</p>
-    <ul v-else class="grid" role="listbox" :aria-label="t('styles.label')">
-      <li
-        v-for="st in styles"
-        :key="st.id"
-        class="tile"
-        :class="{ 'is-active': st.id === ui.activeStyle }"
-        role="option"
-        :aria-selected="st.id === ui.activeStyle"
-        :title="st.name"
-        data-testid="style-tile"
-        @click="pick(st)"
-        @dblclick="startRename(st)"
-      >
-        <span class="thumb"><StyleSwatch :style="st" /></span>
-        <input
-          v-if="editing === st.id"
-          v-model="draft"
-          class="pt-input name"
-          data-testid="style-name-input"
-          :aria-label="t('styles.rename')"
-          maxlength="64"
-          @click.stop
-          @keydown.enter.prevent="commitRename"
-          @keydown.esc.prevent="editing = ''"
-          @blur="commitRename"
-        />
-        <span v-else class="label">{{ st.name }}</span>
-      </li>
-    </ul>
-    <p v-if="styles.length" class="hint">{{ t('styles.hint') }}</p>
-    <div class="actions">
+    <div class="bar" role="toolbar" :aria-label="t('styles.label')">
       <button
         v-for="b in BUTTONS"
         :key="b.id"
         type="button"
-        class="pt-btn pt-btn--secondary"
+        class="pt-iconbtn pt-iconbtn--28"
         :class="{ 'is-dim': !isEnabled(b.id) }"
         :data-action="b.id"
-        :title="actionLabel(b.id)"
+        :data-tip="actionLabel(b.id)"
+        :aria-label="actionLabel(b.id)"
         @click="execute(b.id)"
       >
-        {{ t(b.label) }}
+        <PtIcon :name="b.icon" />
       </button>
+      <span class="count">{{ styles.length }}</span>
     </div>
+    <p v-if="!styles.length" class="hint">{{ t('styles.empty') }}</p>
+    <template v-else>
+      <ul class="grid pt-scroll" role="listbox" :aria-label="t('styles.label')">
+        <li
+          v-for="st in styles"
+          :key="st.id"
+          class="tile"
+          :class="{ 'is-active': st.id === ui.activeStyle }"
+          role="option"
+          :aria-selected="st.id === ui.activeStyle"
+          :title="st.name"
+          data-testid="style-tile"
+          @click="pick(st)"
+          @dblclick="startRename(st)"
+        >
+          <span class="thumb"><StyleSwatch :style="st" /></span>
+          <input
+            v-if="editing === st.id"
+            v-model="draft"
+            class="pt-input name"
+            data-testid="style-name-input"
+            :aria-label="t('styles.rename')"
+            maxlength="64"
+            @click.stop
+            @keydown.enter.prevent="commitRename"
+            @keydown.esc.prevent="editing = ''"
+            @blur="commitRename"
+          />
+          <span v-else class="label">{{ st.name }}</span>
+        </li>
+      </ul>
+      <p class="hint foot">{{ t('styles.hint') }}</p>
+    </template>
   </div>
 </template>
 
@@ -99,35 +104,57 @@ const BUTTONS = [
 .styles {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-5);
+  min-height: 0;
+  height: 100%;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.bar .is-dim {
+  opacity: 0.4;
+}
+.count {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  align-content: start;
   gap: var(--space-3);
+  flex: 1;
+  min-height: 0;
   margin: 0;
-  padding: 0;
+  padding: var(--space-4);
   list-style: none;
+  overflow: auto;
 }
 .tile {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-2);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  cursor: pointer;
+  cursor: default;
 }
 .tile:hover {
-  border-color: var(--text-secondary);
+  background: var(--bg-hover);
 }
 .tile.is-active {
   border-color: var(--accent);
+  background: var(--accent-muted);
 }
 .thumb {
   display: block;
   aspect-ratio: 1;
+  border-radius: var(--radius-sm);
   background: repeating-conic-gradient(var(--checker-a) 0 25%, var(--checker-b) 0 50%) 0 0/8px 8px;
 }
 .label {
@@ -142,14 +169,12 @@ const BUTTONS = [
 }
 .hint {
   margin: 0;
+  padding: var(--space-5);
   color: var(--text-secondary);
 }
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-.actions :deep(.is-dim) {
-  opacity: 0.5;
+.hint.foot {
+  flex: none;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
 }
 </style>

@@ -16,6 +16,7 @@ import WorkspaceDialog from '@/dialogs/WorkspaceDialog.vue'
 import GuideDialog from '@/dialogs/GuideDialog.vue'
 import CommandPalette from '@/dialogs/CommandPalette.vue'
 import DialogHost from '@/dialogs/DialogHost.vue'
+import MessageDialog from '@/dialogs/MessageDialog.vue'
 import { registerAppActions } from '@/actions/bindings'
 import { restoreWorkspace } from '@/app/workspaces'
 import { handleKeydown } from '@/actions/registry'
@@ -40,12 +41,14 @@ const showPanels = computed(() => ui.panelsHidden === 'none')
 let stopAutosave = (): void => {}
 let offClose = (): void => {}
 let offOpen = (): void => {}
+let offMessage = (): void => {}
 
 onMounted(async () => {
   window.addEventListener('keydown', handleKeydown)
   void ui.loadSettings().then(restoreWorkspace)
   offClose = window.pixeltor.onBeforeClose(() => void handleBeforeClose())
   stopAutosave = startAutosave()
+  offMessage = window.pixeltor.onMessageBox((req) => ui.messages.push(req))
   // Documentos pasados por el sistema (doble clic en un .pixeltor).
   offOpen = window.pixeltor.onOpenPaths((paths) => paths.forEach((p) => void openFile(p)))
   for (const p of await window.pixeltor.takePendingOpen()) await openFile(p)
@@ -57,6 +60,7 @@ onBeforeUnmount(() => {
   stopAutosave()
   offClose()
   offOpen()
+  offMessage()
 })
 </script>
 
@@ -80,6 +84,7 @@ onBeforeUnmount(() => {
     <StatusBar />
     <TooltipHost />
     <DialogHost />
+    <MessageDialog />
     <CommandPalette />
     <ColorPickerDialog />
     <ShortcutsDialog />

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
-import { IPC, type PixeltorApi, type Settings } from '@shared/ipc'
+import { IPC, type MessageBoxRequest, type PixeltorApi, type Settings } from '@shared/ipc'
 
 const api: PixeltorApi = {
   platform: process.platform,
@@ -43,7 +43,13 @@ const api: PixeltorApi = {
     ipcRenderer.on(IPC.beforeClose, listener)
     return () => ipcRenderer.removeListener(IPC.beforeClose, listener)
   },
-  closeDecision: (close) => ipcRenderer.send(IPC.closeDecision, close)
+  closeDecision: (close) => ipcRenderer.send(IPC.closeDecision, close),
+  onMessageBox: (handler) => {
+    const listener = (_e: Electron.IpcRendererEvent, req: MessageBoxRequest) => handler(req)
+    ipcRenderer.on(IPC.messageBox, listener)
+    return () => ipcRenderer.removeListener(IPC.messageBox, listener)
+  },
+  answerMessageBox: (id, response) => ipcRenderer.send(IPC.messageBoxAnswer, id, response)
 }
 
 contextBridge.exposeInMainWorld('pixeltor', api)

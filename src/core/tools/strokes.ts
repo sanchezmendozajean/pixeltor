@@ -68,9 +68,7 @@ export function setStrokeProps(
 ): boolean {
   const p = normalizeStrokePatch(patch)
   const keys = Object.keys(p) as (keyof StrokePatch)[]
-  const changing = strokeTargets(s, ids, strokeId).filter((st) =>
-    keys.some((k) => st[k] !== p[k])
-  )
+  const changing = strokeTargets(s, ids, strokeId).filter((st) => keys.some((k) => st[k] !== p[k]))
   if (!changing.length) return false
   const tx = s.begin('Contorno', `stroke:${keys.join(',')}`)
   for (const st of changing) Object.assign(st, p)

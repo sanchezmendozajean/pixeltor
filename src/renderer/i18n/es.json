@@ -635,7 +635,11 @@
     "empty": "Selecciona una forma para editar su contorno.",
     "none": "La selección no tiene contorno.",
     "add": "Añadir contorno",
-    "mixed": "Mixto"
+    "mixed": "Mixto",
+    "section": "Contorno",
+    "shape": "Esquinas y extremos",
+    "weight": "Grosor",
+    "alignShort": "Alineación"
   },
   "preview": {
     "label": "Vista previa de la animación",
@@ -928,9 +932,6 @@
     "label": "Estilos gráficos",
     "empty": "Aún no hay estilos. Selecciona una forma y crea uno nuevo.",
     "hint": "Haz clic en un estilo para aplicarlo a la selección. Doble clic para renombrarlo.",
-    "rename": "Nombre del estilo",
-    "new": "Nuevo",
-    "redefine": "Redefinir",
-    "delete": "Eliminar"
+    "rename": "Nombre del estilo"
   }
 }

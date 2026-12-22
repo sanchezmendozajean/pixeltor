@@ -43,7 +43,7 @@ async function drawRect(dx: number, dy: number) {
 }
 
 const openPanel = (name: string) =>
-  page.locator('nav.pt-iconcol').getByRole('button', { name, exact: true }).click()
+  page.locator(`nav.pt-iconcol > button[aria-label="${name}"]`).click()
 
 /** Panel Contorno abierto sobre la selección; si la forma no tiene contorno, se le añade uno. */
 async function strokePanel() {
@@ -63,13 +63,21 @@ test('Contorno: cambia el grosor de la selección y se deshace', async () => {
   await width.press('Enter')
   await width.blur()
   await expect(width).toHaveValue('6')
-  await panel.getByLabel('Alineación').selectOption('inside')
+  await panel
+    .getByRole('group', { name: 'Alineación' })
+    .getByRole('button', { name: 'Dentro' })
+    .click()
   await expect(panel.getByLabel('Desplazamiento')).toBeVisible()
-  await panel.getByLabel('Esquinas').selectOption('round')
+  await panel
+    .getByRole('group', { name: 'Esquinas' })
+    .getByRole('button', { name: 'Redondas' })
+    .click()
   await expect(panel.getByLabel('Límite de inglete')).toHaveCount(0)
   // Ctrl+Z deshace el último cambio (las esquinas) y deja el resto
   await page.keyboard.press('Control+z')
-  await expect(panel.getByLabel('Esquinas')).toHaveValue('miter')
+  await expect(
+    panel.getByRole('group', { name: 'Esquinas' }).getByRole('button', { name: 'Inglete (punta)' })
+  ).toHaveAttribute('aria-pressed', 'true')
   await expect(width).toHaveValue('6')
 })
 
@@ -88,7 +96,7 @@ test('Estilos gráficos: guardar un estilo, aplicarlo a otra forma y renombrarlo
   await openPanel('Estilos gráficos')
   const styles = page.getByTestId('styles-panel')
   await expect(styles.getByTestId('style-tile')).toHaveCount(0)
-  await styles.getByRole('button', { name: 'Nuevo', exact: true }).click()
+  await styles.getByRole('button', { name: 'Nuevo estilo gráfico desde la selección' }).click()
   await expect(styles.getByTestId('style-tile')).toHaveCount(1)
   await expect(styles.getByTestId('style-tile').first()).toHaveAttribute('aria-selected', 'true')
 
@@ -113,7 +121,7 @@ test('Estilos gráficos: guardar un estilo, aplicarlo a otra forma y renombrarlo
   // eliminar
   await page
     .getByTestId('styles-panel')
-    .getByRole('button', { name: 'Eliminar', exact: true })
+    .getByRole('button', { name: 'Eliminar estilo gráfico' })
     .click()
   await expect(page.getByTestId('style-tile')).toHaveCount(0)
 })

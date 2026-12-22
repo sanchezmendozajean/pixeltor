@@ -4,6 +4,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Paneles flotantes** de la columna de iconos: se arrastran por la cabecera, se redimensionan por cualquier borde o esquina (tamaño mínimo 220×140), recuerdan su sitio y tamaño por panel y no salen de la ventana.
+- **Avisos dentro de la aplicación**: el aviso de actualización («no se actualiza sola», «hay una versión nueva», «está lista», errores) usa un modal propio con el estilo de Pixeltor en lugar del diálogo del sistema. Esc equivale al botón de cancelar y Intro al marcado.
+
+### Cambiado
+
+- **Contorno** y **Estilos gráficos** estrenan aspecto: secciones plegables, botones con icono para alineación, esquinas y extremos del contorno, campos numéricos con icono y unidad, y barra de iconos con muestras en rejilla en Estilos.
+
 ## [1.0.0] — 2026-12-21
 
 ### Añadido

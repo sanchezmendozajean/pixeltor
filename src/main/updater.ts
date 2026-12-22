@@ -2,8 +2,9 @@
 // GitHub; electron-updater las descarga y verifica con el archivo latest*.yml. Sólo se actualizan
 // solas las instalaciones de Windows (instalador NSIS) y los AppImage de Linux; la versión portable
 // y el .deb se avisan y se descargan a mano.
-import { app, BrowserWindow, dialog, shell } from 'electron'
+import { app, BrowserWindow, shell } from 'electron'
 import electronUpdater from 'electron-updater'
+import { showMessage, type MessageOptions } from './messageBox'
 
 const { autoUpdater } = electronUpdater
 
@@ -27,8 +28,8 @@ export async function checkForUpdates(
   manual: boolean
 ): Promise<void> {
   if (busy) return
-  const box = (opts: Electron.MessageBoxOptions): Promise<Electron.MessageBoxReturnValue> =>
-    win ? dialog.showMessageBox(win, opts) : dialog.showMessageBox(opts)
+  // Los avisos salen dentro de la aplicación, con su estilo, y no como diálogos del sistema.
+  const box = (opts: MessageOptions): Promise<{ response: number }> => showMessage(win, opts)
 
   if (!canSelfUpdate()) {
     if (!manual) return
@@ -37,8 +38,6 @@ export async function checkForUpdates(
       buttons: ['Abrir página de versiones', 'Cerrar'],
       defaultId: 0,
       cancelId: 1,
-      noLink: true,
-      title: 'Pixeltor',
       message: 'Esta instalación no se actualiza sola',
       detail:
         'La versión portable y el paquete .deb se actualizan descargando la nueva versión. ' +
@@ -59,8 +58,6 @@ export async function checkForUpdates(
         await box({
           type: 'info',
           buttons: ['Aceptar'],
-          noLink: true,
-          title: 'Pixeltor',
           message: 'Pixeltor está actualizado',
           detail: `Versión ${app.getVersion()}.`
         })
@@ -71,8 +68,6 @@ export async function checkForUpdates(
       buttons: ['Descargar', 'Más tarde'],
       defaultId: 0,
       cancelId: 1,
-      noLink: true,
-      title: 'Pixeltor',
       message: `Hay una versión nueva: Pixeltor ${info.version}`,
       detail: `Estás usando la ${app.getVersion()}. Se descargará en segundo plano y puedes seguir trabajando.`
     })
@@ -83,8 +78,6 @@ export async function checkForUpdates(
       buttons: ['Cerrar y actualizar', 'Más tarde'],
       defaultId: 0,
       cancelId: 1,
-      noLink: true,
-      title: 'Pixeltor',
       message: 'La actualización está lista',
       detail: 'Se instalará al cerrar Pixeltor (te preguntará si hay cambios sin guardar).'
     })
@@ -94,8 +87,6 @@ export async function checkForUpdates(
       await box({
         type: 'error',
         buttons: ['Aceptar'],
-        noLink: true,
-        title: 'Pixeltor',
         message: 'No se pudo buscar actualizaciones',
         detail: e instanceof Error ? e.message : String(e)
       })

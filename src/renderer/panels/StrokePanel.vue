@@ -5,10 +5,14 @@ import { computed } from 'vue'
 import { STROKE_LIMITS, setShapesPaint, setStrokeProps, strokeTargets } from '@core/index'
 import type { StrokePatch } from '@core/index'
 import type { Stroke } from '@core/model/shapes'
+import PtIcon from '@/components/PtIcon.vue'
 import { hexToRgba } from '@/stores/colorUtil'
 import { useColorsStore } from '@/stores/colors'
 import { useDocumentsStore } from '@/stores/documents'
 import { useUiStore } from '@/stores/ui'
+import IconChoice from '@/components/IconChoice.vue'
+import IconField from '@/components/IconField.vue'
+import PanelSection from '@/components/PanelSection.vue'
 import { t } from '@/i18n'
 
 const docs = useDocumentsStore()
@@ -51,13 +55,25 @@ function apply(patch: StrokePatch): void {
   if (!s || !s.selectedShapes.length) return
   setStrokeProps(s, s.selectedShapes, patch, ui.activeAttr || undefined)
 }
-function setNum(key: 'width' | 'offset' | 'miterLimit', e: Event): void {
-  const v = Number.parseFloat((e.target as HTMLInputElement).value)
-  if (Number.isFinite(v)) apply({ [key]: v })
+function setEnum(key: 'align' | 'cap' | 'join', value: string): void {
+  apply({ [key]: value } as StrokePatch)
 }
-function setEnum(key: 'align' | 'cap' | 'join', e: Event): void {
-  apply({ [key]: (e.target as HTMLSelectElement).value } as StrokePatch)
-}
+
+const ALIGN = [
+  { id: 'center', icon: 'strokeCenter', label: t('properties.alignCenter') },
+  { id: 'inside', icon: 'strokeInside', label: t('properties.alignInside') },
+  { id: 'outside', icon: 'strokeOutside', label: t('properties.alignOutside') }
+] as const
+const JOIN = [
+  { id: 'miter', icon: 'joinMiter', label: t('appearance.joinMiter') },
+  { id: 'round', icon: 'joinRound', label: t('appearance.joinRound') },
+  { id: 'bevel', icon: 'joinBevel', label: t('appearance.joinBevel') }
+] as const
+const CAP = [
+  { id: 'butt', icon: 'capButt', label: t('appearance.capButt') },
+  { id: 'round', icon: 'capRound', label: t('appearance.capRound') },
+  { id: 'square', icon: 'capSquare', label: t('appearance.capSquare') }
+] as const
 
 /** Las formas seleccionadas no tienen contorno: se añade uno con el color de contorno actual. */
 function addStroke(): void {
@@ -76,7 +92,7 @@ function addStroke(): void {
 <template>
   <div class="stroke" data-testid="stroke-panel">
     <p v-if="!hasSelection" class="hint">{{ t('stroke.empty') }}</p>
-    <template v-else-if="!targets.length">
+    <div v-else-if="!targets.length" class="none">
       <p class="hint">{{ t('stroke.none') }}</p>
       <button
         type="button"
@@ -84,92 +100,81 @@ function addStroke(): void {
         data-action="stroke.add"
         @click="addStroke"
       >
+        <PtIcon name="addStroke" />
         {{ t('stroke.add') }}
       </button>
-    </template>
+    </div>
     <template v-else>
-      <div class="line">
-        <label for="stroke-width">{{ t('properties.width') }}</label>
-        <input
-          id="stroke-width"
-          class="pt-input w"
-          type="number"
-          :min="STROKE_LIMITS.width.min"
-          :max="STROKE_LIMITS.width.max"
-          :value="width ?? ''"
-          :placeholder="width === undefined ? t('stroke.mixed') : ''"
-          @change="setNum('width', $event)"
-        />
-      </div>
-      <div class="line">
-        <label for="stroke-align">{{ t('properties.align') }}</label>
-        <select
-          id="stroke-align"
-          class="pt-select"
-          :value="align ?? ''"
-          @change="setEnum('align', $event)"
-        >
-          <option v-if="align === undefined" value="" disabled>{{ t('stroke.mixed') }}</option>
-          <option value="center">{{ t('properties.alignCenter') }}</option>
-          <option value="inside">{{ t('properties.alignInside') }}</option>
-          <option value="outside">{{ t('properties.alignOutside') }}</option>
-        </select>
-      </div>
-      <div v-if="showOffset" class="line">
-        <label for="stroke-offset">{{ t('appearance.offset') }}</label>
-        <input
-          id="stroke-offset"
-          class="pt-input w"
-          type="number"
-          :min="STROKE_LIMITS.offset.min"
-          :max="STROKE_LIMITS.offset.max"
-          :value="offset ?? ''"
-          :placeholder="offset === undefined ? t('stroke.mixed') : ''"
-          @change="setNum('offset', $event)"
-        />
-      </div>
-      <div class="line">
-        <label for="stroke-join">{{ t('appearance.join') }}</label>
-        <select
-          id="stroke-join"
-          class="pt-select"
-          :value="join ?? ''"
-          @change="setEnum('join', $event)"
-        >
-          <option v-if="join === undefined" value="" disabled>{{ t('stroke.mixed') }}</option>
-          <option value="miter">{{ t('appearance.joinMiter') }}</option>
-          <option value="round">{{ t('appearance.joinRound') }}</option>
-          <option value="bevel">{{ t('appearance.joinBevel') }}</option>
-        </select>
-      </div>
-      <div v-if="showMiter" class="line">
-        <label for="stroke-miter">{{ t('appearance.miterLimit') }}</label>
-        <input
-          id="stroke-miter"
-          class="pt-input w"
-          type="number"
-          step="0.5"
-          :min="STROKE_LIMITS.miterLimit.min"
-          :max="STROKE_LIMITS.miterLimit.max"
-          :value="miterLimit ?? ''"
-          :placeholder="miterLimit === undefined ? t('stroke.mixed') : ''"
-          @change="setNum('miterLimit', $event)"
-        />
-      </div>
-      <div class="line">
-        <label for="stroke-cap">{{ t('appearance.cap') }}</label>
-        <select
-          id="stroke-cap"
-          class="pt-select"
-          :value="cap ?? ''"
-          @change="setEnum('cap', $event)"
-        >
-          <option v-if="cap === undefined" value="" disabled>{{ t('stroke.mixed') }}</option>
-          <option value="butt">{{ t('appearance.capButt') }}</option>
-          <option value="round">{{ t('appearance.capRound') }}</option>
-          <option value="square">{{ t('appearance.capSquare') }}</option>
-        </select>
-      </div>
+      <PanelSection :title="t('stroke.section')">
+        <div class="row">
+          <span class="lbl">{{ t('stroke.weight') }}</span>
+          <IconField
+            id="stroke-width"
+            :model-value="width"
+            icon="strokeWidth"
+            unit="px"
+            :label="t('properties.width')"
+            :min="STROKE_LIMITS.width.min"
+            :max="STROKE_LIMITS.width.max"
+            :mixed="t('stroke.mixed')"
+            @commit="(v) => apply({ width: v })"
+          />
+        </div>
+        <div class="row">
+          <span class="lbl">{{ t('stroke.alignShort') }}</span>
+          <IconChoice
+            :model-value="align"
+            :options="ALIGN"
+            :label="t('properties.align')"
+            @update:model-value="(v) => setEnum('align', v)"
+          />
+        </div>
+        <div v-if="showOffset" class="row">
+          <span class="lbl">{{ t('appearance.offset') }}</span>
+          <IconField
+            :model-value="offset"
+            icon="strokeOffset"
+            unit="px"
+            :label="t('appearance.offset')"
+            :min="STROKE_LIMITS.offset.min"
+            :max="STROKE_LIMITS.offset.max"
+            :mixed="t('stroke.mixed')"
+            @commit="(v) => apply({ offset: v })"
+          />
+        </div>
+      </PanelSection>
+      <PanelSection :title="t('stroke.shape')">
+        <div class="row">
+          <span class="lbl">{{ t('appearance.join') }}</span>
+          <IconChoice
+            :model-value="join"
+            :options="JOIN"
+            :label="t('appearance.join')"
+            @update:model-value="(v) => setEnum('join', v)"
+          />
+          <IconField
+            v-if="showMiter"
+            :model-value="miterLimit"
+            unit="x"
+            :label="t('appearance.miterLimit')"
+            :min="STROKE_LIMITS.miterLimit.min"
+            :max="STROKE_LIMITS.miterLimit.max"
+            :step="0.5"
+            :mixed="t('stroke.mixed')"
+            :width="60"
+            @commit="(v) => apply({ miterLimit: v })"
+          />
+        </div>
+        <div class="row">
+          <span class="lbl">{{ t('appearance.cap') }}</span>
+          <IconChoice
+            :model-value="cap"
+            :options="CAP"
+            :label="t('appearance.cap')"
+            @update:model-value="(v) => setEnum('cap', v)"
+          />
+        </div>
+      </PanelSection>
     </template>
   </div>
 </template>
@@ -178,23 +183,31 @@ function addStroke(): void {
 .stroke {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-5);
 }
-.line {
+.row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-4);
+  min-height: 24px;
 }
-.line label {
+.lbl {
+  width: 76px;
+  flex: none;
   color: var(--text-secondary);
 }
-.w {
-  width: 72px;
+.none {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-5);
 }
 .hint {
   margin: 0;
+  padding: var(--space-5);
   color: var(--text-secondary);
+}
+.none .hint {
+  padding: 0;
 }
 </style>

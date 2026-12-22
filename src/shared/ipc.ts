@@ -66,8 +66,25 @@ export const IPC = {
   /** main → renderer: el usuario intenta cerrar la ventana. */
   beforeClose: 'app:beforeClose',
   /** renderer → main: ya se puede cerrar (o se canceló). */
-  closeDecision: 'app:closeDecision'
+  closeDecision: 'app:closeDecision',
+  /** main → renderer: pide mostrar un aviso con botones dentro de la aplicación. */
+  messageBox: 'app:messageBox',
+  /** renderer → main: botón elegido en ese aviso. */
+  messageBoxAnswer: 'app:messageBoxAnswer'
 } as const
+
+/** Aviso con botones que el proceso principal pide mostrar en la interfaz (no en un diálogo del sistema). */
+export interface MessageBoxRequest {
+  id: number
+  type: 'info' | 'error' | 'question'
+  message: string
+  detail?: string
+  buttons: string[]
+  /** Botón marcado (Intro). */
+  defaultId: number
+  /** Botón que equivale a cerrar el aviso (Esc o clic fuera). */
+  cancelId: number
+}
 
 export interface OpenedFile {
   path: string
@@ -156,6 +173,10 @@ export interface PixeltorApi {
   /** Suscripción al intento de cierre de la ventana; devuelve la función para darse de baja. */
   onBeforeClose(handler: () => void): () => void
   closeDecision(close: boolean): void
+  /** Avisos que el proceso principal pide mostrar dentro de la aplicación; devuelve la baja. */
+  onMessageBox(handler: (req: MessageBoxRequest) => void): () => void
+  /** Responde a un aviso con el índice del botón elegido. */
+  answerMessageBox(id: number, response: number): void
 }
 
 /** Colores de la barra de título nativa (titleBarOverlay) por tema. */

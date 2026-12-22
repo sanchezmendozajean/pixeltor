@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import type { ThemeId } from '@shared/ipc'
+import type { MessageBoxRequest, ThemeId } from '@shared/ipc'
 import {
   DEFAULT_WORKSPACE,
   PANEL_IDS,
@@ -83,6 +83,8 @@ export const useUiStore = defineStore('ui', {
       null | 'new' | 'export' | 'recovery' | 'sheet' | 'canvas' | 'imageSize' | 'prefs' | 'about',
     /** Configuración del diálogo «Importar hoja de sprites». */
     sheetImport: null as SheetImportState | null,
+    /** Avisos con botones pedidos por el proceso principal, en cola (el primero está a la vista). */
+    messages: [] as MessageBoxRequest[],
     /** Mensaje breve no bloqueante (errores y avisos). */
     toast: '',
     /** Relleno o contorno que editan los paneles Apariencia y Degradado. */
