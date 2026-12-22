@@ -284,7 +284,7 @@ const fillBackground = computed(() => {
 }
 .is-two .tools {
   display: grid;
-  grid-template-columns: repeat(2, 32px);
+  grid-template-columns: repeat(2, 28px);
   gap: 0;
   justify-content: center;
 }
@@ -293,7 +293,7 @@ const fillBackground = computed(() => {
   justify-self: center;
 }
 .cols {
-  width: 32px;
+  width: 28px;
   height: 14px;
   margin-bottom: 2px;
   padding: 0;

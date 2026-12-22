@@ -104,7 +104,7 @@ onBeforeUnmount(() => {
   position: relative;
 }
 .fly {
-  left: 38px;
+  left: 33px;
   top: -2px;
   background: var(--bg-panel-raised);
   border-radius: var(--radius-md);

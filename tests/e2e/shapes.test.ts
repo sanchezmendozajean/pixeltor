@@ -101,7 +101,10 @@ test('escalar con la caja y mover un ancla', async () => {
       (await page.locator('.pt-viewport .pt-select.zoom').first().innerText()).replace(/D/g, ''),
       10
     ) / 100
-  await page.mouse.move(cx + zoom / 2, cy + zoom / 2)
+  // el centro del escenario no coincide con un borde de píxel (depende del ancho de la ventana):
+  // el tirador se sitúa a partir del píxel real bajo el cursor
+  const corner0 = await pixelCorner(page, cx, cy, zoom)
+  await page.mouse.move(corner0.x + zoom / 2, corner0.y + zoom / 2)
   await page.mouse.down()
   await page.mouse.move(cx + 70, cy + 70, { steps: 6 })
   await page.mouse.up()
@@ -133,7 +136,13 @@ test('rotar con la caja y mover una forma a otra capa arrastrando su fila', asyn
   const cx = box.x + box.width / 2
   const cy = box.y + box.height / 2
   // fuera de la esquina inferior derecha de la caja (zona de rotación)
-  await page.mouse.move(cx + 22, cy + 22)
+  const zoom2 =
+    Number.parseInt(
+      (await page.locator('.pt-viewport .pt-select.zoom').first().innerText()).replace(/\D/g, ''),
+      10
+    ) / 100
+  const handle = await pixelCorner(page, cx, cy, zoom2)
+  await page.mouse.move(handle.x + zoom2 / 2 + 12, handle.y + zoom2 / 2 + 12)
   await page.mouse.down()
   await page.mouse.move(cx - 40, cy + 40, { steps: 8 })
   await page.mouse.up()

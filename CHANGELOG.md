@@ -11,6 +11,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ### Cambiado
 
+- **Barra de herramientas y tipografía** con las medidas de Victoria: botones de 28 px con iconos de 18 px (antes 32 y 20), barra de 33 px (61 px a dos columnas) y texto de menús, pestañas y barra de control de 11 px y de títulos de diálogo de 12 px (antes 12 y 13).
 - **Contorno** y **Estilos gráficos** estrenan aspecto: secciones plegables, botones con icono para alineación, esquinas y extremos del contorno, campos numéricos con icono y unidad, y barra de iconos con muestras en rejilla en Estilos.
 
 ## [1.0.0] — 2026-12-21
