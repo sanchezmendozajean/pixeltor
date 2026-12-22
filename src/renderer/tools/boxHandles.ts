@@ -8,19 +8,29 @@ export interface HandleBox {
   y: number
   w: number
   h: number
+  /** Extensión exacta de las anclas cuando sobresalen del marco (ver `Box.ext`). */
+  ext?: { x0: number; y0: number; x1: number; y1: number }
 }
 
-/** Posición en esa fracción: 0 = centro del primer píxel, 1 = del último, 0,5 = centro de la caja. */
-function along(start: number, size: number, f: number): number {
-  if (size < 1) return start + size * f // caja degenerada: no hay píxel al que ceñirse
-  if (f <= 0) return start + 0.5
-  if (f >= 1) return start + size - 0.5
-  return start + size / 2
+/**
+ * Posición en esa fracción: 0 = centro del primer píxel, 1 = del último, 0,5 = centro de la caja.
+ * `lo` y `hi` ensanchan los bordes para cubrir anclas que quedan más allá de esos centros.
+ */
+function along(start: number, size: number, f: number, lo?: number, hi?: number): number {
+  if (size < 1 && lo === undefined && hi === undefined) return start + size * f // caja degenerada
+  const a = lo ?? (size < 1 ? start : start + 0.5)
+  const b = hi ?? (size < 1 ? start + size : start + size - 0.5)
+  if (f <= 0) return a
+  if (f >= 1) return b
+  return (a + b) / 2
 }
 
 /** Posición en imagen del tirador (hx, hy ∈ {0, 0.5, 1}). */
 export function handlePoint(b: HandleBox, hx: number, hy: number): { x: number; y: number } {
-  return { x: along(b.x, b.w, hx), y: along(b.y, b.h, hy) }
+  return {
+    x: along(b.x, b.w, hx, b.ext?.x0, b.ext?.x1),
+    y: along(b.y, b.h, hy, b.ext?.y0, b.ext?.y1)
+  }
 }
 
 /**

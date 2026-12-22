@@ -361,7 +361,7 @@ describe('posición y tamaño de la selección', () => {
     const id = s.selectedShapes[0]!
     const b = shapesBox(s, [id])!
     setShapesBox(s, [id], { x: b.x + 5, y: b.y + 7 })
-    expect(shapesBox(s, [id])).toEqual({ ...b, x: b.x + 5, y: b.y + 7 })
+    expect(shapesBox(s, [id])).toMatchObject({ x: b.x + 5, y: b.y + 7, w: b.w, h: b.h })
   })
 })
 

@@ -133,7 +133,7 @@ export interface OverlayState {
     stops: { pos: { x: number; y: number }; color: string; selected: boolean }[]
   } | null
   /** Caja de la selección con tiradores de escala (herramienta V). */
-  selBox?: Rect | null
+  selBox?: (Rect & { ext?: { x0: number; y0: number; x1: number; y1: number } }) | null
   /** Widget de radio de esquina (círculo interior), en coordenadas de imagen. */
   radiusWidget?: { x: number; y: number } | null
   mask: PixelMask | null

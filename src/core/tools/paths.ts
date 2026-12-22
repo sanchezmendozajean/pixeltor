@@ -696,6 +696,12 @@ export interface Box {
   y: number
   w: number
   h: number
+  /**
+   * Extensión exacta de las anclas, sólo cuando alguna queda fuera del marco que pasa por el centro
+   * de los píxeles del borde (p. ej. un ancla sobre la arista de un píxel tras escalar con la caja):
+   * el marco y los tiradores se ensanchan hasta cubrirla.
+   */
+  ext?: { x0: number; y0: number; x1: number; y1: number }
 }
 
 /** Caja delimitadora (en px de imagen) de las formas dadas. */
@@ -704,9 +710,27 @@ export function shapesBox(s: DocumentSession, ids: ID[]): Box | null {
   let y0 = Infinity
   let x1 = -Infinity
   let y1 = -Infinity
+  // extensión exacta de las anclas de los trazados (sin redondear)
+  let ex0 = Infinity
+  let ey0 = Infinity
+  let ex1 = -Infinity
+  let ey1 = -Infinity
+  const anchorsOf = (sh: Shape): void => {
+    if (sh.kind === 'group') return sh.children.forEach(anchorsOf)
+    if (sh.kind !== 'path') return
+    for (const sp of sh.subpaths)
+      for (const a of sp.anchors) {
+        const p = apply(sh.transform, a.p)
+        ex0 = Math.min(ex0, p.x)
+        ey0 = Math.min(ey0, p.y)
+        ex1 = Math.max(ex1, p.x)
+        ey1 = Math.max(ey1, p.y)
+      }
+  }
   for (const id of ids) {
     const f = findShape(s, id)
     if (!f) continue
+    anchorsOf(f.shape)
     // un trazado con las anclas en la rejilla de 0,5 px ocupa píxeles completos: los que su contorno
     // atraviesa (una ancla en un centro de píxel ocupa medio píxel más); se redondea hacia fuera
     const whole = f.shape.kind === 'path' && isOnHalfLattice(f.shape)
@@ -718,7 +742,23 @@ export function shapesBox(s: DocumentSession, ids: ID[]): Box | null {
         y1 = Math.max(y1, whole ? Math.ceil(p.y - 1e-6) : p.y)
       }
   }
-  return x0 === Infinity ? null : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+  if (x0 === Infinity) return null
+  const box: Box = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+  // el marco pasa por el centro de los píxeles del borde (media casilla hacia dentro): si hay
+  // anclas más allá, se anota su extensión para que el marco las cubra
+  const L = box.w < 1 ? x0 : x0 + 0.5
+  const T = box.h < 1 ? y0 : y0 + 0.5
+  const R = box.w < 1 ? x0 : x1 - 0.5
+  const B = box.h < 1 ? y0 : y1 - 0.5
+  const EPS = 1e-6
+  if (ex0 < L - EPS || ey0 < T - EPS || ex1 > R + EPS || ey1 > B + EPS)
+    box.ext = {
+      x0: Math.min(L, ex0),
+      y0: Math.min(T, ey0),
+      x1: Math.max(R, ex1),
+      y1: Math.max(B, ey1)
+    }
+  return box
 }
 
 /** ¿Todas las anclas del trazado están (en imagen) en la rejilla de 0,5 px (centros o esquinas de píxel)? */
