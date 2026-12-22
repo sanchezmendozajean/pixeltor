@@ -32,9 +32,11 @@ import {
   isolateGroup,
   resolveShape,
   computeSnap,
+  findShape,
   shapeBounds,
   shapeTouchesRect,
   type SnapLine,
+  type SnapPointOptions,
   commitLiveEdit,
   defaultGradient,
   invert,
@@ -710,8 +712,32 @@ export class ShapeTools {
     )
   }
 
+  /** Anclas de las formas en edición que no se están moviendo (objetivos de las guías inteligentes). */
+  private staticAnchors(shapeIds: ID[]): Vec2[] {
+    const ws = this.getWs()
+    if (!ws) return []
+    const moving = new Set(this.anchorSel.map((r) => `${r.shapeId}:${r.subpath}:${r.index}`))
+    const out: Vec2[] = []
+    for (const id of shapeIds) {
+      const sh = findShape(ws.session, id)?.shape
+      if (sh?.kind !== 'path') continue
+      sh.subpaths.forEach((sp, si) =>
+        sp.anchors.forEach((an, ai) => {
+          if (moving.has(`${id}:${si}:${ai}`)) return
+          out.push(apply(sh.transform, an.p))
+        })
+      )
+    }
+    return out
+  }
+
   /** Ajusta un punto (esquina que se dibuja, tirador de escala, ancla) a lienzo, guías y objetos. */
-  private snapPt(x: number, y: number, exclude: ID[]): { x: number; y: number } {
+  private snapPt(
+    x: number,
+    y: number,
+    exclude: ID[],
+    extra?: SnapPointOptions
+  ): { x: number; y: number } {
     const ws = this.getWs()
     const ui = useUiStore()
     if (!ws || (!ui.snap.canvas && !ui.snap.smart && !ui.snap.guides)) {
@@ -723,7 +749,8 @@ export class ShapeTools {
       { x, y, w: 0, h: 0 },
       exclude,
       { canvas: ui.snap.canvas, objects: ui.snap.smart, guides: ui.snap.guides && ui.showGuides },
-      4 / ws.viewport.zoom
+      4 / ws.viewport.zoom,
+      extra
     )
     this.snapLines = r.lines
     return { x: x + r.dx, y: y + r.dy }
@@ -1062,9 +1089,18 @@ export class ShapeTools {
           this.snapLines = []
         } else if (a.pt0) {
           // el ancla acaba en un múltiplo de 0,5 px (lo garantiza AnchorDrag); el ajuste a guías y objetos parte de ahí
-          const q = this.snapPt(snapAnchorAxis(a.pt0.x, dx), snapAnchorAxis(a.pt0.y, dy), [
-            ...new Set([a.shapeId, ...this.anchorSel.map((r) => r.shapeId)])
-          ])
+          // las anclas se encajan a 0,5 px y también a las demás anclas (las del propio trazado incluidas)
+          const shapeIds = [...new Set([a.shapeId, ...this.anchorSel.map((r) => r.shapeId)])]
+          const q = this.snapPt(
+            snapAnchorAxis(a.pt0.x, dx),
+            snapAnchorAxis(a.pt0.y, dy),
+            shapeIds,
+            {
+              step: 0.5,
+              anchors: true,
+              points: this.staticAnchors(shapeIds)
+            }
+          )
           dx = q.x - a.pt0.x
           dy = q.y - a.pt0.y
         }

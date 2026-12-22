@@ -7,6 +7,7 @@ import {
   color,
   computeSnap,
   makeAppearance,
+  makePath,
   makeRect,
   removeGuide
 } from '@core/index'
@@ -123,5 +124,65 @@ describe('guías', () => {
     s.redo()
     expect(removeGuide(s, id)).toBe(true)
     expect(s.image.guides).toHaveLength(0)
+  })
+
+  describe('anclas', () => {
+    const corner = (x: number, y: number) => ({
+      p: { x, y },
+      in: null,
+      out: null,
+      type: 'corner' as const
+    })
+    const line = (pts: [number, number][]) =>
+      makePath(
+        [{ anchors: pts.map(([x, y]) => corner(x, y)), closed: false }],
+        makeAppearance(null, RED)
+      )
+
+    it('un ancla se encaja a la posición exacta de otra ancla, también a medio píxel', () => {
+      const s = DocumentSession.create(64, 64)
+      const other = line([
+        [10.5, 20.5],
+        [30.5, 25.5]
+      ])
+      const mine = line([
+        [10.5, 40.5],
+        [30.5, 40.5]
+      ])
+      addShape(s, other)
+      addShape(s, mine)
+      // el ancla arrastrada está en (30, 25): a 0,5 px de x=30,5 y de y=25,5; el borde de la caja queda más lejos
+      const r = computeSnap(s, { x: 30, y: 25, w: 0, h: 0 }, [mine.id], ALL, 3, {
+        step: 0.5,
+        anchors: true
+      })
+      expect(30 + r.dx).toBe(30.5)
+      expect(25 + r.dy).toBe(25.5)
+    })
+
+    it('se encaja a las demás anclas de su propio trazado', () => {
+      const s = DocumentSession.create(64, 64)
+      const mine = line([
+        [10.5, 10.5],
+        [30.5, 40.5]
+      ])
+      addShape(s, mine)
+      const r = computeSnap(s, { x: 12, y: 40, w: 0, h: 0 }, [mine.id], ALL, 3, {
+        step: 0.5,
+        points: [{ x: 10.5, y: 10.5 }]
+      })
+      expect(12 + r.dx).toBe(10.5)
+    })
+
+    it('sin la opción, las anclas de otras formas no cuentan', () => {
+      const s = DocumentSession.create(64, 64)
+      const other = line([
+        [9.5, 20.5],
+        [30.5, 20.5]
+      ])
+      addShape(s, other)
+      const r = computeSnap(s, { x: 9.5, y: 22.5, w: 0, h: 0 }, [], { ...ALL, canvas: false }, 0.5)
+      expect(r.dy).toBe(0)
+    })
   })
 })

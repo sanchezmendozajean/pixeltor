@@ -8,6 +8,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 - **Paneles flotantes** de la columna de iconos: se arrastran por la cabecera, se redimensionan por cualquier borde o esquina (tamaño mínimo 220×140), recuerdan su sitio y tamaño por panel y no salen de la ventana.
 - **Avisos dentro de la aplicación**: el aviso de actualización («no se actualiza sola», «hay una versión nueva», «está lista», errores) usa un modal propio con el estilo de Pixeltor en lugar del diálogo del sistema. Esc equivale al botón de cancelar y Intro al marcado.
+- **Anclas con guías inteligentes**: al arrastrar un ancla, además de lienzo, guías y cajas de otras formas, se encaja a la posición exacta de las demás anclas (las de otros trazados y las de su propio trazado), con paso de 0,5 px.
 
 ### Cambiado
 

@@ -6,6 +6,7 @@ import type { Shape } from '../model/shapes'
 import type { Guide, ID } from '../model/types'
 import type { DocumentSession } from '../session'
 import type { Bounds } from './align'
+import { apply } from '../geometry/geometry'
 import { shapesBox } from './paths'
 
 export interface SnapOptions {
@@ -22,6 +23,16 @@ export interface SnapLine {
   from: number
   to: number
   kind: 'canvas' | 'object' | 'guide'
+}
+
+/** Opciones para ajustar un punto (ancla) en vez de una caja. */
+export interface SnapPointOptions {
+  /** Paso del ajuste (por defecto 1 px); las anclas viven en una rejilla de 0,5 px. */
+  step?: number
+  /** Anclas de otros trazados y de la propia forma como objetivos de las guías inteligentes. */
+  anchors?: boolean
+  /** Puntos propios extra (p. ej. las demás anclas del trazado que se edita). */
+  points?: { x: number; y: number }[]
 }
 
 export interface SnapResult {
@@ -42,7 +53,8 @@ const PRIORITY: Record<SnapLine['kind'], number> = { guide: 0, canvas: 1, object
 function collectTargets(
   s: DocumentSession,
   exclude: Set<ID>,
-  opt: SnapOptions
+  opt: SnapOptions,
+  extra?: SnapPointOptions
 ): { xs: Target[]; ys: Target[] } {
   const xs: Target[] = []
   const ys: Target[] = []
@@ -61,6 +73,13 @@ function collectTargets(
         if (exclude.has(sh.id) || !sh.visible) continue
         // los grupos cuentan como una unidad; sus hijos también por si se está aislando
         // caja geométrica (la de los tiradores): un contorno invisible no cuenta como borde
+        if (extra?.anchors && sh.kind === 'path')
+          for (const sp of sh.subpaths)
+            for (const a of sp.anchors) {
+              const q = apply(sh.transform, a.p)
+              xs.push({ pos: q.x, kind: 'object', span: [q.y, q.y] })
+              ys.push({ pos: q.y, kind: 'object', span: [q.x, q.x] })
+            }
         const b = shapesBox(s, [sh.id])
         if (!b) continue
         for (const x of [b.x, b.x + b.w / 2, b.x + b.w])
@@ -70,11 +89,15 @@ function collectTargets(
       }
     }
     for (const layer of s.image.layers) if (layer.visible) visit(layer.shapes)
+    for (const q of extra?.points ?? []) {
+      xs.push({ pos: q.x, kind: 'object', span: [q.y, q.y] })
+      ys.push({ pos: q.y, kind: 'object', span: [q.x, q.x] })
+    }
   }
   return { xs, ys }
 }
 
-function best(refs: number[], targets: Target[], radius: number): number {
+function best(refs: number[], targets: Target[], radius: number, step = 1): number {
   let bestD = Infinity
   let bestPrio = Infinity
   let delta = 0
@@ -90,7 +113,7 @@ function best(refs: number[], targets: Target[], radius: number): number {
         delta = d
       }
     }
-  return bestD === Infinity ? 0 : Math.round(delta)
+  return bestD === Infinity ? 0 : Math.round(delta / step) * step
 }
 
 /**
@@ -102,13 +125,14 @@ export function computeSnap(
   moving: Bounds,
   exclude: ID[],
   opt: SnapOptions,
-  radius: number
+  radius: number,
+  extra?: SnapPointOptions
 ): SnapResult {
-  const { xs, ys } = collectTargets(s, new Set(exclude), opt)
+  const { xs, ys } = collectTargets(s, new Set(exclude), opt, extra)
   const rx = [moving.x, moving.x + moving.w / 2, moving.x + moving.w]
   const ry = [moving.y, moving.y + moving.h / 2, moving.y + moving.h]
-  const dx = best(rx, xs, radius)
-  const dy = best(ry, ys, radius)
+  const dx = best(rx, xs, radius, extra?.step)
+  const dy = best(ry, ys, radius, extra?.step)
   const lines: SnapLine[] = []
   const b = { x: moving.x + dx, y: moving.y + dy, w: moving.w, h: moving.h }
   for (const r of [b.x, b.x + b.w / 2, b.x + b.w])
