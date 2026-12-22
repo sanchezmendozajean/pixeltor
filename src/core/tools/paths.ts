@@ -206,12 +206,22 @@ function localDelta(m: Mat2D, dx: number, dy: number): Vec2 {
 export const pixelCenter = (v: number): number => Math.floor(v + 1e-9) + 0.5
 
 /**
- * Coordenada (en un eje, de imagen) a la que se lleva un ancla en `v` tras desplazarla `d`: el
- * múltiplo de 0.5 px más cercano. Cubre los centros de píxel (n + 0.5) y las líneas de la rejilla
- * (n), de modo que se puede elegir la fase (p. ej. círculos de diámetro par o impar).
+ * Fase de una coordenada en la rejilla de 1 px: 0 si cae en una línea de la rejilla (n) y 0,5 si cae
+ * en un centro de píxel (n + 0,5). Un valor intermedio se lleva a la fase más cercana.
+ */
+export function anchorPhase(v: number): 0 | 0.5 {
+  const f = v - Math.floor(v + 1e-9)
+  return Math.abs(f - 0.5) < 0.25 ? 0.5 : 0
+}
+
+/**
+ * Coordenada (en un eje, de imagen) a la que se lleva un ancla en `v` tras desplazarla `d`: los
+ * anclas avanzan de 1 px en 1 px y conservan su fase, centro de píxel (n + 0,5) o línea de la
+ * rejilla (n), de modo que un círculo de diámetro par o impar no cambia de fase al moverlo.
  */
 export function snapAnchorAxis(v: number, d: number): number {
-  return Math.floor((v + d) * 2 + 0.5 + 1e-9) / 2
+  const phase = anchorPhase(v)
+  return Math.floor(v + d - phase + 0.5 + 1e-9) + phase
 }
 
 /**
@@ -761,7 +771,7 @@ export function shapesBox(s: DocumentSession, ids: ID[]): Box | null {
   return box
 }
 
-/** ¿Todas las anclas del trazado están (en imagen) en la rejilla de 0,5 px (centros o esquinas de píxel)? */
+/** ¿Todas las anclas del trazado están (en imagen) en la rejilla de píxeles (centros o líneas, de 1 px en 1 px)? */
 function isOnHalfLattice(s: PathShape): boolean {
   const whole = (v: number): boolean => Math.abs(v * 2 - Math.round(v * 2)) < 1e-6
   return (
@@ -835,6 +845,8 @@ export class ShapeScale {
   private readonly tx
   private readonly originals = new Map<ID, Shape>()
   private readonly box: Box
+  /** El último `scaleBy` fue en vivo: las anclas siguen entre píxeles hasta `end()`. */
+  private live = false
 
   constructor(
     private readonly s: DocumentSession,
@@ -850,29 +862,18 @@ export class ShapeScale {
   }
 
   /** `anchor` es el punto fijo (esquina/borde opuesto o centro) y `scale` los factores. */
-  scaleBy(anchor: Vec2, sx: number, sy: number): void {
+  scaleBy(anchor: Vec2, sx: number, sy: number, live = false): void {
     for (const [id, orig] of this.originals) {
       const f = findShape(this.s, id)
       if (!f) continue
       const copy = cloneShape(orig)
       scaleShape(copy, sx, sy, anchor.x, anchor.y)
-      // un trazado con las anclas en la rejilla de 0,5 px (centros o esquinas de píxel) las conserva
-      // en ella al escalar; los tiradores acompañan al ancla sin ajustarse
-      if (copy.kind === 'path' && isOnHalfLattice(orig as PathShape))
-        for (const sp of copy.subpaths)
-          for (const a of sp.anchors) {
-            const q = apply(copy.transform, a.p)
-            const d = localDelta(
-              copy.transform,
-              snapAnchorAxis(q.x, 0) - q.x,
-              snapAnchorAxis(q.y, 0) - q.y
-            )
-            a.p = { x: a.p.x + d.x, y: a.p.y + d.y }
-            if (a.in) a.in = { x: a.in.x + d.x, y: a.in.y + d.y }
-            if (a.out) a.out = { x: a.out.x + d.x, y: a.out.y + d.y }
-          }
+      // un trazado con las anclas en la rejilla las conserva en ella al escalar (cada una en su
+      // fase); en vivo se deja la posición proporcional y el ajuste se hace al soltar
+      if (!live) snapToOriginalLattice(copy, orig)
       f.list[f.index] = copy
     }
+    this.live = live
     this.s.emit({
       imageId: this.s.activeImageId,
       dirty: null,
@@ -886,8 +887,49 @@ export class ShapeScale {
   }
 
   end(): boolean {
+    // al soltar, las anclas que el arrastre dejó entre píxeles se encajan todas a la rejilla de 1 px
+    if (this.live) {
+      for (const [id, orig] of this.originals) {
+        const f = findShape(this.s, id)
+        if (f) snapToOriginalLattice(f.shape, orig)
+      }
+      this.live = false
+      this.s.emit({
+        imageId: this.s.activeImageId,
+        dirty: null,
+        structure: true,
+        layerIds: layersOf(this.s, [...this.originals.keys()])
+      })
+    }
     return this.tx.commit({ model: true })
   }
+}
+
+/**
+ * Lleva las anclas de `shape` (el trazado escalado) a la rejilla de 1 px, cada una en la fase que
+ * tenía en `orig` (centro de píxel o línea). Los tiradores acompañan al ancla sin ajustarse. Solo
+ * actúa si el trazado original ya estaba en la rejilla.
+ */
+function snapToOriginalLattice(shape: Shape, orig: Shape): void {
+  if (shape.kind !== 'path' || orig.kind !== 'path' || !isOnHalfLattice(orig)) return
+  shape.subpaths.forEach((sp, si) =>
+    sp.anchors.forEach((a, ai) => {
+      const o = orig.subpaths[si]?.anchors[ai]
+      if (!o) return
+      const op = apply(orig.transform, o.p)
+      const q = apply(shape.transform, a.p)
+      const px = anchorPhase(op.x)
+      const py = anchorPhase(op.y)
+      const d = localDelta(
+        shape.transform,
+        Math.floor(q.x - px + 0.5 + 1e-9) + px - q.x,
+        Math.floor(q.y - py + 0.5 + 1e-9) + py - q.y
+      )
+      a.p = { x: a.p.x + d.x, y: a.p.y + d.y }
+      if (a.in) a.in = { x: a.in.x + d.x, y: a.in.y + d.y }
+      if (a.out) a.out = { x: a.out.x + d.x, y: a.out.y + d.y }
+    })
+  )
 }
 
 /**

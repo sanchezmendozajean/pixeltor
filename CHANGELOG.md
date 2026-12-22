@@ -8,11 +8,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 - **Paneles flotantes** de la columna de iconos: se arrastran por la cabecera, se redimensionan por cualquier borde o esquina (tamaño mínimo 220×140), recuerdan su sitio y tamaño por panel y no salen de la ventana.
 - **Avisos dentro de la aplicación**: el aviso de actualización («no se actualiza sola», «hay una versión nueva», «está lista», errores) usa un modal propio con el estilo de Pixeltor en lugar del diálogo del sistema. Esc equivale al botón de cancelar y Intro al marcado.
-- **Anclas con guías inteligentes**: al arrastrar un ancla, además de lienzo, guías y cajas de otras formas, se encaja a la posición exacta de las demás anclas (las de otros trazados y las de su propio trazado), con paso de 0,5 px.
+- **Anclas con guías inteligentes**: al arrastrar un ancla, además de lienzo, guías y cajas de otras formas, se encaja a la posición exacta de las demás anclas (las de otros trazados y las de su propio trazado).
+- **Menú contextual del lienzo**: con la Selección o la Selección directa, el clic derecho sobre una forma la elige y abre un menú con Convertir en trazado, Agrupar, Organizar, Estampar y Borrar.
 
 ### Cambiado
 
 - **Barra de herramientas y tipografía** con las medidas de Victoria: botones de 28 px con iconos de 18 px (antes 32 y 20), barra de 33 px (61 px a dos columnas) y texto de menús, pestañas y barra de control de 11 px y de títulos de diálogo de 12 px (antes 12 y 13).
+- **Anclas a 1 px**: las anclas avanzan de 1 px en 1 px y conservan su fase (centro de píxel o línea de la rejilla) en lugar de la rejilla de 0,5 px. Al redimensionar con la caja, el trazado conserva su proporción durante el arrastre y todas las anclas se encajan al soltar; un círculo que cambia de paridad (p. ej. de 24 a 25 px) deja de quedar simétrico, como al redimensionar un mapa de bits.
 - **Contorno** y **Estilos gráficos** estrenan aspecto: secciones plegables, botones con icono para alineación, esquinas y extremos del contorno, campos numéricos con icono y unidad, y barra de iconos con muestras en rejilla en Estilos.
 
 ### Corregido

@@ -264,3 +264,19 @@ export const MENUS: MenuDef[] = [
     ]
   }
 ]
+
+/** Menú contextual del lienzo con la Selección o la Selección directa sobre una forma. */
+export const SHAPE_CONTEXT_MENU: MenuNode[] = [
+  act('object.convertToPath'),
+  sep,
+  act('object.group'),
+  act('object.ungroup'),
+  sep,
+  act('object.bringFront'),
+  act('object.bringForward'),
+  act('object.sendBackward'),
+  act('object.sendBack'),
+  sep,
+  act('object.stamp'),
+  act('edit.delete')
+]

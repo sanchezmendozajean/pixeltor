@@ -113,10 +113,10 @@ test('escalar con la caja y mover un ancla', async () => {
 
   // el rectángulo ya es un trazado Bézier: no hace falta convertirlo
   await page.keyboard.press('a')
-  // al escalar con la caja la esquina queda sobre la rejilla (en el borde del píxel bajo el cursor);
+  // al escalar con la caja las anclas conservan su fase: la esquina queda en el centro de un píxel;
   // el centro del escenario no coincide con un borde de píxel, así que se mide con la barra de estado
   const anchor = await pixelCorner(page, cx + 70, cy + 70, zoom)
-  await page.mouse.move(anchor.x, anchor.y)
+  await page.mouse.move(anchor.x + zoom / 2, anchor.y + zoom / 2)
   await page.mouse.down()
   await page.mouse.move(cx + 90, cy + 50, { steps: 5 })
   await page.mouse.up()

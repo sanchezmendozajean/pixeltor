@@ -342,7 +342,7 @@ describe('trazados con las anclas en centros de píxel', () => {
   })
 })
 
-describe('escalar un trazado en la rejilla de 0,5 px', () => {
+describe('escalar un trazado en la rejilla de 1 px', () => {
   it('su caja coincide con los píxeles pintados', () => {
     const s = DocumentSession.create(64, 64)
     const r = makeRect(7, 9, 26, 20, makeAppearance(RED, null))
@@ -361,6 +361,59 @@ describe('escalar un trazado en la rejilla de 0,5 px', () => {
     const sh = getShape(s, r.id) as PathShape
     const b = pixelBounds(renderShapeRegion(sh, 64, 64))!
     expect(shapesBox(s, [r.id])).toEqual({ x: b.x, y: b.y, w: b.w, h: b.h })
+  })
+})
+
+describe('escalar con la caja: proporcional en vivo, encajado al soltar', () => {
+  const frac = (v: number) => Math.abs(v - Math.round(v * 2) / 2) > 1e-6
+  function setup() {
+    const s = DocumentSession.create(64, 64)
+    const e = makeEllipse(20, 20, 9, 9, makeAppearance(RED, null))
+    addShape(s, e)
+    convertToPath(s, [e.id])
+    const sh = () => getShape(s, e.id) as PathShape
+    return { s, e, sh }
+  }
+  const anchors = (sh: PathShape) => sh.subpaths.flatMap((sp) => sp.anchors.map((a) => a.p))
+
+  it('durante el arrastre las anclas guardan su posición proporcional, entre píxeles', () => {
+    const { s, e, sh } = setup()
+    const box = shapesBox(s, [e.id])!
+    const sc = new ShapeScale(s, [e.id], box)
+    sc.scaleBy({ x: box.x, y: box.y }, 1.37, 1.37, true)
+    expect(anchors(sh()).some((p) => frac(p.x) || frac(p.y))).toBe(true)
+    // volver al tamaño inicial en vivo recupera la forma original exacta: no se acumula pérdida
+    sc.scaleBy({ x: box.x, y: box.y }, 1, 1, true)
+    sc.end()
+    expect(shapesBox(s, [e.id])).toEqual(box)
+  })
+
+  it('al soltar todas las anclas quedan en la rejilla de 1 px, cada una en su fase', () => {
+    const { s, e, sh } = setup()
+    const before = anchors(sh())
+    const box = shapesBox(s, [e.id])!
+    const sc = new ShapeScale(s, [e.id], box)
+    sc.scaleBy({ x: box.x, y: box.y }, 1.37, 1.21, true)
+    sc.end()
+    const after = anchors(sh())
+    after.forEach((p, i) => {
+      for (const k of ['x', 'y'] as const) {
+        // la fase (centro o línea) de cada ancla es la que tenía; el valor es entero + fase
+        const phase = before[i]![k] - Math.floor(before[i]![k])
+        expect(p[k] - Math.floor(p[k])).toBeCloseTo(phase, 9)
+      }
+    })
+  })
+
+  it('el cambio es un único paso de historial', () => {
+    const { s, e } = setup()
+    const box = shapesBox(s, [e.id])!
+    const sc = new ShapeScale(s, [e.id], box)
+    sc.scaleBy({ x: box.x, y: box.y }, 1.2, 1.2, true)
+    sc.scaleBy({ x: box.x, y: box.y }, 1.5, 1.5, true)
+    sc.end()
+    expect(s.undo()).toBe('Escalar')
+    expect(shapesBox(s, [e.id])).toEqual(box)
   })
 })
 
@@ -462,18 +515,20 @@ describe('arrastrar anclas de una elipse', () => {
     }
   })
 
-  it('el ancla se encaja a múltiplos de 0.5 px, y se puede cambiar de fase (línea ↔ centro)', () => {
-    expect(snapAnchorAxis(3, 0)).toBe(3)
+  it('el ancla avanza de 1 px en 1 px y conserva su fase (centro de píxel o línea)', () => {
+    // en un centro de píxel (n + 0,5)
     expect(snapAnchorAxis(3.5, 0)).toBe(3.5)
-    expect(snapAnchorAxis(3.5, 0.2)).toBe(3.5)
-    expect(snapAnchorAxis(3.5, 0.3)).toBe(4)
-    expect(snapAnchorAxis(3, 0.3)).toBe(3.5)
-    expect(snapAnchorAxis(3, 0.2)).toBe(3)
-    expect(snapAnchorAxis(3.5, -0.2)).toBe(3.5)
-    expect(snapAnchorAxis(3.5, -0.5)).toBe(3)
+    expect(snapAnchorAxis(3.5, 0.4)).toBe(3.5)
+    expect(snapAnchorAxis(3.5, 0.6)).toBe(4.5)
+    expect(snapAnchorAxis(3.5, -0.6)).toBe(2.5)
+    // en una línea de la rejilla (n)
+    expect(snapAnchorAxis(3, 0)).toBe(3)
+    expect(snapAnchorAxis(3, 0.4)).toBe(3)
+    expect(snapAnchorAxis(3, 0.6)).toBe(4)
+    expect(snapAnchorAxis(3, -0.6)).toBe(2)
   })
 
-  it('mover un ancla en pasos de 0.5 px y devolverla restituye los píxeles originales', () => {
+  it('mover un ancla en pasos de 1 px y devolverla restituye los píxeles originales', () => {
     for (const w of [24, 25]) {
       const s = DocumentSession.create(40, 40)
       const e = makeEllipse(5 + w / 2, 5 + w / 2, w / 2, w / 2, makeAppearance(RED, RED))
@@ -486,12 +541,15 @@ describe('arrastrar anclas de una elipse', () => {
     }
   })
 
-  it('escalar con la caja a un tamaño de otra paridad mantiene el círculo simétrico', () => {
+  // Con anclas de 1 px cada una conserva su fase (centro de píxel o línea): un círculo que cambia de
+  // paridad (24 → 25) ya no queda simétrico, como al redimensionar un mapa de bits. Se prueba la
+  // simetría solo cuando la paridad se conserva.
+  it('escalar con la caja a un tamaño de la misma paridad mantiene el círculo simétrico', () => {
     for (const [from, to] of [
-      [24, 25],
-      [25, 24],
       [24, 30],
-      [25, 31]
+      [25, 31],
+      [24, 22],
+      [25, 21]
     ] as const) {
       const s = DocumentSession.create(50, 50)
       const e = makeEllipse(

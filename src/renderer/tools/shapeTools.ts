@@ -1068,7 +1068,7 @@ export class ShapeTools {
       // ancla o tirador: arranca con unos píxeles de pantalla, no al cambiar de píxel de lienzo (con mucho zoom exigiría jalar decenas de px)
       if (!a.started && Math.hypot(p.sx - a.sx0, p.sy - a.sy0) >= 2) a.started = true
       if (a.started) {
-        // desplazamiento fraccionario: el tirador lo usa tal cual; el ancla se encaja luego a 0,5 px
+        // desplazamiento fraccionario: el tirador lo usa tal cual; el ancla se encaja luego a 1 px
         const free = !a.pt0 && !mods.shift
         const frac = free || !!a.pt0
         let dx = frac ? p.fx - a.fx0 : p.x - a.x0
@@ -1088,15 +1088,14 @@ export class ShapeTools {
           }
           this.snapLines = []
         } else if (a.pt0) {
-          // el ancla acaba en un múltiplo de 0,5 px (lo garantiza AnchorDrag); el ajuste a guías y objetos parte de ahí
-          // las anclas se encajan a 0,5 px y también a las demás anclas (las del propio trazado incluidas)
+          // el ancla acaba en la rejilla de 1 px (lo garantiza AnchorDrag); el ajuste a guías y objetos parte de ahí
+          // las anclas avanzan de 1 px en 1 px y también se encajan a las demás anclas (las del propio trazado incluidas)
           const shapeIds = [...new Set([a.shapeId, ...this.anchorSel.map((r) => r.shapeId)])]
           const q = this.snapPt(
             snapAnchorAxis(a.pt0.x, dx),
             snapAnchorAxis(a.pt0.y, dy),
             shapeIds,
             {
-              step: 0.5,
               anchors: true,
               points: this.staticAnchors(shapeIds)
             }
@@ -1162,7 +1161,8 @@ export class ShapeTools {
       }
     }
     if (!Number.isFinite(sx) || !Number.isFinite(sy) || sx === 0 || sy === 0) return
-    sc.sc.scaleBy(fixed, sx, sy)
+    // en vivo la forma conserva su proporción; las anclas se encajan a 1 px al soltar
+    sc.sc.scaleBy(fixed, sx, sy, true)
   }
 
   up(tool: string): void {

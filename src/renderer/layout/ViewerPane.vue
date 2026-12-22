@@ -18,7 +18,9 @@ import {
 import { GlView } from '@/viewport/GlView'
 import { drawOverlay } from '@/viewport/overlay'
 import { RULER, drawRuler, rulerColors } from '@/viewport/rulers'
-import { GuideDrag, setActiveImage } from '@core/index'
+import MenuList from '@/components/MenuList.vue'
+import { SHAPE_CONTEXT_MENU } from '@/actions/menus'
+import { GuideDrag, hitShape, selectShapes, setActiveImage } from '@core/index'
 import type { Workspace } from '@/session/workspace'
 import { type TileMode, type ViewerState, mirrorViewerFlags } from '@/session/viewer'
 import { t } from '@/i18n'
@@ -216,8 +218,36 @@ function activate(): void {
   }
 }
 
+/** Menú contextual sobre una forma (Selección y Selección directa); null si está cerrado. */
+const ctxMenu = ref<{ x: number; y: number } | null>(null)
+const CONTEXT_TOOLS = new Set(['sel', 'dsel'])
+
+function closeContext(): void {
+  ctxMenu.value = null
+}
+
+function onContext(e: MouseEvent): void {
+  closeContext()
+  if (!CONTEXT_TOOLS.has(tools.active) || v().playImageId) return
+  activate()
+  const ws = props.ws
+  const box = stage.value!.getBoundingClientRect()
+  const pt = v().viewport.toImageRaw(e.clientX - box.left, e.clientY - box.top)
+  // el clic derecho sobre una forma fuera de la selección la selecciona, como en Illustrator
+  const hit = hitShape(ws.session, Math.floor(pt.x), Math.floor(pt.y))
+  if (hit && !ws.session.selectedShapes.includes(hit)) selectShapes(ws.session, [hit])
+  if (!ws.session.selectedShapes.length) return
+  // el menú mide unos 260 × 300 px: se aparta del borde de la ventana
+  ctxMenu.value = {
+    x: Math.min(e.clientX, window.innerWidth - 260),
+    y: Math.min(e.clientY, window.innerHeight - 320)
+  }
+}
+
 function onDown(e: PointerEvent): void {
   if (e.button === 1) e.preventDefault()
+  // el clic derecho de la Selección abre el menú contextual y no inicia ningún arrastre
+  if (e.button === 2 && CONTEXT_TOOLS.has(tools.active)) return
   activate()
   const ws = props.ws
   const view = v()
@@ -342,6 +372,10 @@ function openMenu(kind: MenuKind, e: MouseEvent): void {
   menu.value = { kind, x: r.left, y: r.bottom + 2 }
 }
 function dismiss(e: Event): void {
+  if (ctxMenu.value) {
+    const inside = e instanceof PointerEvent && (e.target as HTMLElement).closest('.ctxmenu')
+    if (!inside && (!(e instanceof KeyboardEvent) || e.key === 'Escape')) closeContext()
+  }
   if (!menu.value) return
   if (e instanceof KeyboardEvent && e.key !== 'Escape') return
   if (e instanceof PointerEvent && (e.target as HTMLElement).closest('.viewermenu')) return
@@ -536,7 +570,7 @@ const cursorClass = () =>
       @pointerleave="onLeave"
       @dblclick="onDouble"
       @wheel="onWheel"
-      @contextmenu.prevent
+      @contextmenu.prevent="onContext"
     >
       <canvas
         ref="glCanvas"
@@ -621,6 +655,15 @@ const cursorClass = () =>
         </template>
       </div>
     </Teleport>
+    <Teleport to="body">
+      <MenuList
+        v-if="ctxMenu"
+        class="ctxmenu"
+        :items="SHAPE_CONTEXT_MENU"
+        :style="{ left: `${ctxMenu.x}px`, top: `${ctxMenu.y}px` }"
+        @close="closeContext"
+      />
+    </Teleport>
   </section>
 </template>
 
@@ -689,5 +732,9 @@ const cursorClass = () =>
   position: absolute;
   left: 10px;
   width: 14px;
+}
+.ctxmenu {
+  position: fixed;
+  z-index: 80;
 }
 </style>

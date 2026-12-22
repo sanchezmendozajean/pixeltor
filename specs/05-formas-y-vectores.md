@@ -38,7 +38,7 @@ Las nuevas formas toman la **apariencia actual** (relleno/contorno de la barra d
 - Las transformaciones se guardan en `transform`; las formas paramétricas antiguas mantienen sus parámetros (un rectángulo rotado sigue siendo rectángulo).
 
 ### Herramienta Selección directa (A)
-- Seleccionar anclas por clic o marco; mover anclas y tiradores; `Shift` limita. Las anclas se encajan a una rejilla de **0,5 px** (centros de píxel y líneas de la rejilla, lo que permite elegir la fase, p. ej. círculos de diámetro par o impar); los **tiradores son libres** (posición subpíxel, sin ajuste a píxel ni a guías).
+- Seleccionar anclas por clic o marco; mover anclas y tiradores; `Shift` limita. Las anclas se encajan a una rejilla de **1 px** y conservan su fase (centro de píxel o línea de la rejilla, según donde estaban, p. ej. círculos de diámetro par o impar); al redimensionar con la caja la forma conserva su proporción durante el arrastre y todas las anclas se encajan al soltar (se pierde la distribución original, como al redimensionar un mapa de bits); los **tiradores son libres** (posición subpíxel, sin ajuste a píxel ni a guías).
 - Convertir ancla (`Shift+C`): clic = esquina, arrastrar = suave.
 - **Widgets en vivo**: radios de esquina por ancla en trazados (redondear vértices) [F3].
 - Barra de control en modo A: convertir esquina/suave, cortar trazado en ancla, unir dos anclas finales (`Ctrl+J` con dos extremos seleccionados), alinear anclas.
