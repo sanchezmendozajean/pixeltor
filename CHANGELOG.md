@@ -11,6 +11,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 - **Visores**: vuelve el selector «Imagen» en la cabecera de cada visor (sigue la activa o se fija a una imagen concreta), que se había quitado de la interfaz aunque el modelo y los archivos lo conservaban.
 - **Columna de iconos**: los paneles Navegador, Alinear y Degradado ya abren su contenido real, y nuevo panel Buscatrazos (unir, restar, intersecar, excluir, trazado compuesto).
 - **Vista previa**: panel con reproductor propio de la animación (bucle, ping-pong, una vez; velocidad; fps efectivos), zoom ajustado o 1×–8× y fondo tablero/negro/blanco. No cambia la imagen activa ni los visores.
+- **Contorno**: panel con grosor, alineación (centro, dentro, fuera), desplazamiento, esquinas, límite de inglete y extremos. Edita el contorno elegido en Apariencia o el de más arriba, en todas las formas seleccionadas a la vez (con «Mixto» si difieren), y permite añadir contorno si la selección no tiene.
+- **Estilos gráficos**: panel con las apariencias guardadas en el documento (relleno, contorno, efectos, opacidad y modo de fusión). Un clic aplica el estilo a la selección; doble clic lo renombra; «Nuevo», «Redefinir» y «Eliminar» son acciones del registro. Las muestras usan el mismo rasterizador del lienzo y los estilos se guardan en el `.pixeltor` y entran en deshacer/rehacer.
 
 ### Cambiado
 

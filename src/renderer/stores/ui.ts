@@ -87,6 +87,8 @@ export const useUiStore = defineStore('ui', {
     toast: '',
     /** Relleno o contorno que editan los paneles Apariencia y Degradado. */
     activeAttr: '' as string,
+    /** Estilo gráfico elegido en el panel Estilos gráficos. */
+    activeStyle: '' as string,
     /** Índice de la parada de degradado seleccionada (panel Degradado y herramienta G). */
     activeStop: 0,
     /** Objeto clave del panel Alinear (forma que no se mueve al alinear). */

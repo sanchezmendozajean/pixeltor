@@ -11,6 +11,7 @@ import { Bitmap } from '../raster/bitmap'
 import { composeImage } from '../render/compose'
 import { isMirrorType } from '../render/mirror'
 import { dedupeShapeIds } from '../model/shapes'
+import { sanitizeStyles } from '../model/styles'
 import { decodePng, encodePng, scaleNearest } from './png'
 import { migrate } from './migrations'
 import { sha256Hex } from './sha256'
@@ -109,6 +110,9 @@ export function loadDocument(bytes: Uint8Array): LoadedDocument {
       `El archivo usa el formato ${raw.formatVersion}, más nuevo que el soportado (${FORMAT_VERSION}). Actualiza Pixeltor.`
     )
   const doc = migrate(raw)
+  const styles = sanitizeStyles(doc.styles)
+  if (styles) doc.styles = styles
+  else delete doc.styles
   const viewers = sanitizeViewers(doc.viewers)
   if (viewers) doc.viewers = viewers
   else delete doc.viewers

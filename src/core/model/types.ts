@@ -30,6 +30,7 @@ export const BLEND_MODES: readonly BlendMode[] = [
 
 import type { Shape } from './shapes'
 import type { Palette } from '../palette/palette'
+import type { GraphicStyle } from './styles'
 
 /** Sección «Salida» común de los efectos (specs/06). */
 export interface EffectOutput {
@@ -123,6 +124,8 @@ export interface PixeltorDocument {
   images: PxImage[]
   /** Paletas del documento; la primera es la activa del panel Muestras. */
   palettes?: Palette[]
+  /** Estilos gráficos del documento (apariencia + efectos reutilizables). */
+  styles?: GraphicStyle[]
   animation: { loop: 'loop' | 'pingpong' | 'once' }
   /** Disposición de visores y ajustes de cada uno (opcional). */
   viewers?: SavedViewers

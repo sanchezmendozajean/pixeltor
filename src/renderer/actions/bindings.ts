@@ -45,6 +45,10 @@ import {
   outlineStroke,
   releaseCompound,
   simplifyPaths,
+  createStyle,
+  redefineStyle,
+  deleteStyle,
+  documentStyles,
   getShape,
   moveShapes,
   removeShapes,
@@ -451,6 +455,29 @@ export function registerAppActions(): void {
         return sh?.kind === 'path' && sh.subpaths.length > 1
       }),
     run: () => void releaseCompound(ses(), ses().selectedShapes)
+  })
+  // Estilos gráficos (panel Estilos gráficos): el estilo activo es el de la baldosa elegida.
+  const activeStyleId = (): string | null => {
+    if (!has()) return null
+    void docs.rev
+    return documentStyles(ses()).some((x) => x.id === ui.activeStyle) ? ui.activeStyle : null
+  }
+  registerHandler('style.new', {
+    enabled: shapesSelected,
+    run: () => {
+      const st = createStyle(ses(), ses().selectedShapes[0]!)
+      if (st) ui.activeStyle = st.id
+    }
+  })
+  registerHandler('style.redefine', {
+    enabled: () => shapesSelected() && activeStyleId() !== null,
+    run: () => void redefineStyle(ses(), activeStyleId()!, ses().selectedShapes[0]!)
+  })
+  registerHandler('style.delete', {
+    enabled: () => activeStyleId() !== null,
+    run: () => {
+      if (deleteStyle(ses(), activeStyleId()!)) ui.activeStyle = ''
+    }
   })
   registerHandler('object.simplify', {
     enabled: shapesSelected,

@@ -266,6 +266,11 @@
       "handleOut": "Solo tirador de salida (lado del ancla siguiente)",
       "cut": "Cortar en las anclas",
       "join": "Unir anclas"
+    },
+    "style": {
+      "new": "Nuevo estilo gráfico desde la selección",
+      "redefine": "Redefinir estilo con la selección",
+      "delete": "Eliminar estilo gráfico"
     }
   },
   "titlebar": {
@@ -626,6 +631,12 @@
   "navigator": {
     "label": "Vista general del lienzo"
   },
+  "stroke": {
+    "empty": "Selecciona una forma para editar su contorno.",
+    "none": "La selección no tiene contorno.",
+    "add": "Añadir contorno",
+    "mixed": "Mixto"
+  },
   "preview": {
     "label": "Vista previa de la animación",
     "play": "Reproducir vista previa",
@@ -912,5 +923,14 @@
     "mode": "Modo de color",
     "cancel": "Cancelar",
     "accept": "Aceptar"
+  },
+  "styles": {
+    "label": "Estilos gráficos",
+    "empty": "Aún no hay estilos. Selecciona una forma y crea uno nuevo.",
+    "hint": "Haz clic en un estilo para aplicarlo a la selección. Doble clic para renombrarlo.",
+    "rename": "Nombre del estilo",
+    "new": "Nuevo",
+    "redefine": "Redefinir",
+    "delete": "Eliminar"
   }
 }

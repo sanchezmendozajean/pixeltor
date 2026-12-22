@@ -8,6 +8,8 @@ import GradientPanel from '@/panels/GradientPanel.vue'
 import NavigatorPanel from '@/panels/NavigatorPanel.vue'
 import PathfinderPanel from '@/panels/PathfinderPanel.vue'
 import PreviewPanel from '@/panels/PreviewPanel.vue'
+import StrokePanel from '@/panels/StrokePanel.vue'
+import StylesPanel from '@/panels/StylesPanel.vue'
 import { t, type I18nKey } from '@/i18n'
 
 interface Entry {
@@ -33,7 +35,15 @@ const GROUPS: Entry[][] = [
 ]
 
 /** Paneles ya implementados; el resto muestra el aviso de «fase posterior». */
-const WIRED = new Set(['navigator', 'align', 'gradient', 'pathfinder', 'preview'])
+const WIRED = new Set([
+  'navigator',
+  'align',
+  'gradient',
+  'pathfinder',
+  'preview',
+  'stroke',
+  'styles'
+])
 
 const open = ref<Entry | null>(null)
 const root = ref<HTMLElement | null>(null)
@@ -75,6 +85,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside, true)
           <GradientPanel v-else-if="open.id === 'gradient'" />
           <PathfinderPanel v-else-if="open.id === 'pathfinder'" />
           <PreviewPanel v-else-if="open.id === 'preview'" />
+          <StrokePanel v-else-if="open.id === 'stroke'" />
+          <StylesPanel v-else-if="open.id === 'styles'" />
         </template>
       </Panel>
     </div>
