@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Nombre de un espacio de trabajo: crear uno con el estado actual o renombrar el activo.
+import DialogClose from '@/components/DialogClose.vue'
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { createWorkspace, renameWorkspace, workspaceName } from '@/app/workspaces'
 import { useUiStore } from '@/stores/ui'
@@ -58,6 +59,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
     >
       <div class="pt-dialog__head">
         {{ t(ui.workspaceDialog === 'new' ? 'workspaces.dialogNew' : 'workspaces.dialogRename') }}
+        <DialogClose @click="close" />
       </div>
       <div class="body">
         <label class="pt-formrow">

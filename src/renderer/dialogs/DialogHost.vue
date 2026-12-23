@@ -12,6 +12,7 @@ import {
   type CanvasAnchor
 } from '@core/index'
 import PtIcon from '@/components/PtIcon.vue'
+import DialogClose from '@/components/DialogClose.vue'
 import { discardRecovery, listRecovery, newDocument, recover } from '@/app/documentOps'
 import { UI_SCALES, type ThemeId } from '@shared/ipc'
 import { exportAs, ICO_MAX_SIZE } from '@/app/exportOps'
@@ -83,9 +84,7 @@ function ensureSelection(): void {
   const kept = opts.selected.filter((id) => ok.has(id))
   if (kept.length) opts.selected = kept
   else {
-    const anim = s.doc.images
-      .filter((i) => i.includeInAnimation && ok.has(i.id))
-      .map((i) => i.id)
+    const anim = s.doc.images.filter((i) => i.includeInAnimation && ok.has(i.id)).map((i) => i.id)
     opts.selected = anim.length ? anim : ok.has(s.image.id) ? [s.image.id] : [...ok].slice(0, 1)
   }
 }
@@ -359,6 +358,7 @@ watch(
     >
       <div class="pt-dialog__head">
         <span id="dlg-prefs">{{ t('dialogs.prefs.title') }}</span>
+        <DialogClose @click="close" />
       </div>
       <div class="pt-dialog__body col">
         <div class="pt-form">
@@ -435,6 +435,7 @@ watch(
     >
       <div class="pt-dialog__head">
         <span id="dlg-about">{{ t('dialogs.about.title') }}</span>
+        <DialogClose @click="close" />
       </div>
       <div class="pt-dialog__body col">
         <p>{{ t('dialogs.about.tagline') }}</p>
@@ -457,6 +458,7 @@ watch(
     >
       <div class="pt-dialog__head">
         <span id="dlg-isize">{{ t('dialogs.imageSize.title') }}</span>
+        <DialogClose @click="close" />
       </div>
       <div class="pt-dialog__body col">
         <div class="pt-form">
@@ -525,6 +527,7 @@ watch(
     >
       <div class="pt-dialog__head">
         <span id="dlg-canvas">{{ t('dialogs.canvas.title') }}</span>
+        <DialogClose @click="close" />
       </div>
       <div class="pt-dialog__body col">
         <div class="pt-form">
@@ -603,6 +606,7 @@ watch(
     >
       <div class="pt-dialog__head">
         <span id="dlg-exp">{{ t('dialogs.export.title') }}</span>
+        <DialogClose @click="close" />
       </div>
       <div class="pt-dialog__body col">
         <div class="pt-form">
@@ -630,12 +634,7 @@ watch(
               {{ t('dialogs.export.scopes.current') }}
             </label>
             <label class="pt-check-label">
-              <input
-                v-model="opts.scope"
-                type="radio"
-                value="selected"
-                @change="ensureSelection"
-              />
+              <input v-model="opts.scope" type="radio" value="selected" @change="ensureSelection" />
               {{ t('dialogs.export.scopes.selected') }}
             </label>
           </div>
@@ -720,11 +719,7 @@ watch(
         <button type="button" class="pt-btn pt-btn--secondary pt-btn--lg" @click="close">
           {{ t('dialogs.export.cancel') }}
         </button>
-        <button
-          type="submit"
-          class="pt-btn pt-btn--primary pt-btn--lg"
-          :disabled="!exportCount"
-        >
+        <button type="submit" class="pt-btn pt-btn--primary pt-btn--lg" :disabled="!exportCount">
           {{ t('dialogs.export.export') }}
         </button>
       </div>
@@ -740,6 +735,7 @@ watch(
     >
       <div class="pt-dialog__head">
         <span id="dlg-sheet">{{ t('dialogs.sheet.title') }}</span>
+        <DialogClose @click="close" />
       </div>
       <div class="pt-dialog__body col">
         <div class="pt-form">

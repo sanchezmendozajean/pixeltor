@@ -1762,6 +1762,9 @@
   font-weight: 600;
   border-bottom: 1px solid var(--border-subtle);
 }
+.pt-dialog__head .pt-dialog__close {
+  margin-left: auto;
+}
 .pt-dialog__body {
   flex: 1;
   min-height: 0;

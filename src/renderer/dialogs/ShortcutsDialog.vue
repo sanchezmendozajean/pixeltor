@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Atajos de teclado personalizables: lista del registro de acciones con búsqueda, grabación de
 // un atajo nuevo, aviso de conflicto con reasignación y restablecimiento (por acción o todos).
+import DialogClose from '@/components/DialogClose.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { ACTIONS } from '@/actions/definitions'
 import {
@@ -111,7 +112,10 @@ watch(
 <template>
   <div v-if="ui.shortcutsDialog" class="pt-scrim" @pointerdown.self="close">
     <div class="pt-dialog sc" role="dialog" aria-modal="true" :aria-label="t('shortcuts.title')">
-      <div class="pt-dialog__head">{{ t('shortcuts.title') }}</div>
+      <div class="pt-dialog__head">
+        {{ t('shortcuts.title') }}
+        <DialogClose @click="close" />
+      </div>
       <div class="bar">
         <input
           ref="search"

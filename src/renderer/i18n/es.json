@@ -287,6 +287,8 @@
     "invalid": "Expresión no válida",
     "hint": "Admite porcentajes y operaciones: 50 %, 100% - 10, 25% + 4.",
     "cancel": "Cancelar",
+    "preview": "Previsualizar",
+    "copy": "Copiar",
     "apply": "Aplicar"
   },
   "workspaces": {
@@ -466,6 +468,7 @@
     "openFailed": "No se pudo abrir el archivo."
   },
   "dialogs": {
+    "close": "Cerrar ventana",
     "prefs": {
       "title": "Preferencias",
       "theme": "Tema",

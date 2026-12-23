@@ -2,6 +2,7 @@
 // Selector de color (doble clic en relleno/contorno de la barra de herramientas): cuadrado
 // saturación/brillo, barra de tono, modos RGB · HSB · HSL con deslizadores, hexadecimal y
 // «Solo colores web». Aceptar aplica el color; Cancelar lo descarta.
+import DialogClose from '@/components/DialogClose.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { hslToRgb, rgbToHsl } from '@core/index'
 import { hexToHsv, hexToRgba, hsvToHex, rgbaToHex } from '@/stores/colorUtil'
@@ -311,7 +312,10 @@ function onKey(e: KeyboardEvent): void {
       tabindex="-1"
       @keydown="onKey"
     >
-      <div class="title">{{ t('picker.title') }}</div>
+      <div class="head">
+        <div class="title">{{ t('picker.title') }}</div>
+        <DialogClose @click="close" />
+      </div>
       <div class="top">
         <div
           class="sv"
@@ -426,6 +430,13 @@ function onKey(e: KeyboardEvent): void {
   padding: var(--space-4);
   gap: var(--space-3);
   outline: none;
+}
+.head {
+  display: flex;
+  align-items: center;
+}
+.head .pt-dialog__close {
+  margin-right: calc(-1 * var(--space-2));
 }
 .title {
   font-weight: 600;

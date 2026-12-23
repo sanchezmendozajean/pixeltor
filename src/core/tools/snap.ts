@@ -197,8 +197,13 @@ export function guideCenter(v: number): number {
   return Math.floor(v + 1e-9) + 0.5
 }
 
-export function addGuide(s: DocumentSession, axis: 'h' | 'v', pos: number): ID {
-  const tx = s.begin('Crear guía')
+export function addGuide(
+  s: DocumentSession,
+  axis: 'h' | 'v',
+  pos: number,
+  label = 'Crear guía'
+): ID {
+  const tx = s.begin(label)
   const g: Guide = { id: newId(), axis, pos: guideCenter(pos) }
   ;(s.image.guides ??= []).push(g)
   tx.commit({ model: true })
@@ -343,4 +348,32 @@ export function setGuidePos(s: DocumentSession, id: ID, pos: number): boolean {
   g.pos = p
   s.emit({ imageId: s.activeImageId, dirty: null, structure: true, layerIds: [] })
   return tx.commit({ model: true })
+}
+
+/**
+ * Vista previa de la posición de una guía (diálogo de posición): la mueve sin dejar paso de
+ * historial. Con `pos` null devuelve la guía a `original`. Al confirmar hay que restaurar primero
+ * la posición original y luego llamar a `setGuidePos`, para que el cambio quede en el historial.
+ */
+export function previewGuidePos(
+  s: DocumentSession,
+  id: ID,
+  pos: number | null,
+  original: number
+): void {
+  const g = s.image.guides?.find((x) => x.id === id)
+  if (!g) return
+  const size = g.axis === 'v' ? s.image.width : s.image.height
+  const p = pos === null ? original : guideCenter(Math.min(Math.round(pos), size - 1))
+  if (g.pos === p) return
+  g.pos = p
+  s.emit({ imageId: s.activeImageId, dirty: null, structure: true, layerIds: [] })
+}
+
+/** Crea una guía igual que `id` en el píxel `pos` (índice), conservando la original. */
+export function duplicateGuide(s: DocumentSession, id: ID, pos: number): ID | null {
+  const g = s.image.guides?.find((x) => x.id === id)
+  if (!g) return null
+  const size = g.axis === 'v' ? s.image.width : s.image.height
+  return addGuide(s, g.axis, Math.min(Math.round(pos), size - 1), 'Duplicar guía')
 }

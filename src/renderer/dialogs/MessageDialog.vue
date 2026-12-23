@@ -2,6 +2,7 @@
 // Aviso con botones pedido por el proceso principal (p. ej. las actualizaciones). Va en la propia
 // aplicación, con su estilo, en lugar del diálogo del sistema. Si hay varios, se muestran en cola.
 import { computed, nextTick, onBeforeUnmount, watch } from 'vue'
+import DialogClose from '@/components/DialogClose.vue'
 import PtIcon from '@/components/PtIcon.vue'
 import { useUiStore } from '@/stores/ui'
 
@@ -45,6 +46,7 @@ watch(
       aria-labelledby="msg-title"
       :aria-describedby="current.detail ? 'msg-detail' : undefined"
     >
+      <DialogClose class="x" @click="answer(current.cancelId)" />
       <div class="body">
         <span class="icon" :class="`is-${current.type}`"
           ><PtIcon :name="current.type === 'error' ? 'warning' : 'info'"
@@ -77,8 +79,14 @@ watch(
   z-index: 60;
 }
 .box {
+  position: relative;
   width: 420px;
   max-width: calc(100% - 32px);
+}
+.x {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
 }
 .body {
   display: flex;
