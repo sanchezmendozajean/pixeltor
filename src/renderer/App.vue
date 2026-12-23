@@ -29,9 +29,10 @@ import { useUiStore } from '@/stores/ui'
 
 const ui = useUiStore()
 const docs = useDocumentsStore()
-// Al seleccionar otra forma, el panel Color muestra su relleno y contorno.
+// Al seleccionar otra forma, o al cambiar su apariencia (Propiedades, Apariencia, deshacer…), el
+// indicador de relleno/contorno y el panel Color muestran los de la forma.
 watch(
-  () => (docs.rev, docs.session?.selectedShapes[0] ?? ''),
+  () => `${docs.rev}|${docs.session?.selectedShapes[0] ?? ''}`,
   () => syncColorsFromSelection()
 )
 registerAppActions()
