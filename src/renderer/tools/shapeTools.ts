@@ -1413,13 +1413,17 @@ export class ShapeTools {
       ws && ['sel', 'dsel', 'pen', 'addAnchor'].includes(tool) ? hitShape(ws.session, x, y) : null
   }
 
-  /** Doble clic con V sobre una forma: modo aislamiento (un grupo deja elegir sus hijos). */
+  /** Doble clic con V: sobre una forma entra en aislamiento (un grupo deja elegir sus hijos); en un lugar vacío sale. */
   doubleClick(x: number, y: number): void {
     const ws = this.getWs()
     if (!ws) return
     const s = ws.session
-    if (s.isolatedGroup) return
     const id = hitShape(s, x, y)
+    // en aislamiento, el doble clic en un lugar vacío sale de él (la forma queda seleccionada)
+    if (s.isolatedGroup) {
+      if (!id) isolateShape(s, null)
+      return
+    }
     if (id) isolateShape(s, id)
   }
 

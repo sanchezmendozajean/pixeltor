@@ -453,12 +453,14 @@
     "shapeSize": "Tamaño de la forma (ancho × alto)",
     "calculating": "Calculando efectos…"
   },
+  "isolation": {
+    "exit": "Salir del modo de aislamiento"
+  },
   "notice": {
     "hidden": "La capa activa está oculta",
     "locked": "La capa activa está bloqueada",
     "group": "Una capa de grupo no se pinta: elige una de sus capas",
-    "floating": "Fija o cancela los píxeles flotantes antes de pintar",
-    "isolation": "Modo aislamiento: Esc para salir"
+    "floating": "Fija o cancela los píxeles flotantes antes de pintar"
   },
   "errors": {
     "openFailed": "No se pudo abrir el archivo."

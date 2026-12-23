@@ -20,7 +20,14 @@ import { drawOverlay } from '@/viewport/overlay'
 import { RULER, drawRuler, rulerColors } from '@/viewport/rulers'
 import MenuList from '@/components/MenuList.vue'
 import { SHAPE_CONTEXT_MENU } from '@/actions/menus'
-import { GuideDrag, hitShape, selectShapes, setActiveImage } from '@core/index'
+import {
+  GuideDrag,
+  findShape,
+  hitShape,
+  isolateShape,
+  selectShapes,
+  setActiveImage
+} from '@core/index'
 import type { Workspace } from '@/session/workspace'
 import { type TileMode, type ViewerState, mirrorViewerFlags } from '@/session/viewer'
 import { t } from '@/i18n'
@@ -39,7 +46,17 @@ const ovCanvas = ref<HTMLCanvasElement>()
 const notice = ref<Notice>(null)
 // Los visores no son reactivos: esta revisión fuerza el repintado de la cabecera.
 const rev = ref(0)
-const isolated = computed(() => (docs.rev, docs.session?.isolatedGroup ?? null))
+/** Ruta del modo aislamiento («Capa 1 › Grupo › Forma»); null si no hay forma aislada. */
+const isolationTrail = computed(() => {
+  void docs.rev
+  const s = docs.session
+  const f = s?.isolatedGroup ? findShape(s, s.isolatedGroup) : null
+  if (!s || !f) return null
+  return [f.layer.name, ...(f.parent ? [f.parent.name] : []), f.shape.name]
+})
+function exitIsolation(): void {
+  isolateShape(props.ws.session, null)
+}
 const isActive = computed(() => (rev.value, props.ws.activeViewerId === props.viewer.id))
 const single = computed(() => (rev.value, props.ws.viewers.length === 1))
 
@@ -595,9 +612,34 @@ const cursorClass = () =>
         class="ruler ruler-v"
         @pointerdown.stop.prevent="onRulerDown('v', $event)"
       />
-      <p v-if="isolated && isActive" class="notice" role="status">
-        {{ t('notice.isolation') }}
-      </p>
+      <div
+        v-if="isolationTrail && isActive"
+        class="isolation"
+        role="status"
+        data-testid="isolation-bar"
+      >
+        <button
+          type="button"
+          class="pt-iconbtn isolation__back"
+          data-testid="isolation-exit"
+          :aria-label="t('isolation.exit')"
+          :data-tip="`${t('isolation.exit')} (Esc)`"
+          @click="exitIsolation"
+          @pointerdown.stop
+        >
+          <PtIcon name="chevLeft" />
+        </button>
+        <span class="isolation__trail">
+          <span
+            v-for="(part, i) in isolationTrail"
+            :key="i"
+            :class="{ 'is-current': i === isolationTrail.length - 1 }"
+          >
+            <PtIcon v-if="i > 0" name="chevRight" class="sep" />
+            {{ part }}
+          </span>
+        </span>
+      </div>
       <p v-else-if="notice" class="notice" role="status">{{ t(`notice.${notice}`) }}</p>
     </div>
 
@@ -722,6 +764,48 @@ const cursorClass = () =>
   border: 1px solid var(--border);
   border-radius: var(--radius-md, 4px);
   color: var(--text-secondary);
+}
+.isolation {
+  position: absolute;
+  top: calc(16px + var(--space-4));
+  left: calc(16px + var(--space-4));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: calc(100% - 16px - 2 * var(--space-4));
+  height: 26px;
+  padding: 0 var(--space-3) 0 var(--space-1);
+  background: var(--bg-panel-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+}
+.isolation__back {
+  width: 20px;
+  height: 20px;
+}
+.isolation__trail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+}
+.isolation__trail > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.isolation__trail .is-current {
+  color: var(--text-primary);
+}
+.isolation__trail .sep {
+  width: 10px;
+  height: 10px;
 }
 .viewermenu {
   position: fixed;

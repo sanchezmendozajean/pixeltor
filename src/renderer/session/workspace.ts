@@ -4,7 +4,10 @@
 import {
   Bitmap,
   type DocumentSession,
+  type Layer,
+  type PxImage,
   type Shape,
+  findShape,
   type Rect,
   composeImage,
   isEditingEffect,
@@ -34,6 +37,36 @@ import { ViewerState } from './viewer'
 import type { ExportOptions } from '@/app/exportOps'
 import { fxExecutor } from '@/workers/pool'
 import { useUiStore } from '@/stores/ui'
+
+/** Opacidad con la que se ven los demás elementos en el modo aislamiento (solo en pantalla). */
+export const ISOLATION_DIM = 0.3
+
+function holds(sh: Shape, id: string): boolean {
+  return sh.id === id || (sh.kind === 'group' && sh.children.some((c) => holds(c, id)))
+}
+
+/**
+ * Imagen tal como se ve en el modo aislamiento: todo menos la forma aislada se atenúa. Es solo una
+ * ayuda de edición del visor; lo que se exporta y las miniaturas no la usan. Devuelve la propia
+ * imagen si no hay nada que atenuar.
+ */
+function isolationView(s: DocumentSession): PxImage {
+  const img = s.image
+  const f = s.isolatedGroup ? findShape(s, s.isolatedGroup) : null
+  if (!f) return img
+  const keep = f.layer.id
+  const layers = img.layers.map((l: Layer): Layer => {
+    if (l.id === keep)
+      return {
+        ...l,
+        shapes: l.shapes.map((sh) =>
+          holds(sh, s.isolatedGroup!) ? sh : { ...sh, opacity: sh.opacity * ISOLATION_DIM }
+        )
+      }
+    return l.isGroup ? l : { ...l, opacity: l.opacity * ISOLATION_DIM }
+  })
+  return { ...img, layers }
+}
 
 export class Workspace {
   /** Visores del documento (hasta 4) y su disposición. */
@@ -447,15 +480,23 @@ export class Workspace {
       const y1 = Math.min(s.image.height, rect.y + rect.h + reach)
       rect = mirrorClosure(s.image.layers, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, iw, ih)
     }
-    composeImage(s.image, s.rasters, this.composite, rect ?? undefined, {
-      floating: f ? { layerId: s.activeLayerId, pixels: f } : null,
-      fx: this.fx,
-      palettes: s.doc.palettes,
-      draft: isEditingEffect(s),
-      prefix: this.prefix,
-      hotLayerId: s.activeLayerId,
-      preview: this.preview ? { layerId: s.activeLayerId, shape: this.preview } : null
-    })
+    // en aislamiento se compone una vista atenuada (sin caché de capas inferiores: no es la imagen real)
+    const isolating = !!s.isolatedGroup && !!findShape(s, s.isolatedGroup)
+    composeImage(
+      isolating ? isolationView(s) : s.image,
+      s.rasters,
+      this.composite,
+      rect ?? undefined,
+      {
+        floating: f ? { layerId: s.activeLayerId, pixels: f } : null,
+        fx: this.fx,
+        palettes: s.doc.palettes,
+        draft: isEditingEffect(s),
+        prefix: isolating ? undefined : this.prefix,
+        hotLayerId: s.activeLayerId,
+        preview: this.preview ? { layerId: s.activeLayerId, shape: this.preview } : null
+      }
+    )
     for (const fn of this.redrawListeners) fn(rect)
   }
 

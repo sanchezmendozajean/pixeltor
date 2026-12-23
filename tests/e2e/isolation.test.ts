@@ -47,9 +47,15 @@ test('doble clic sobre una forma la aísla y Esc sale del aislamiento', async ()
 
   await page.keyboard.press('v')
   await page.keyboard.press('Escape')
-  await expect(page.locator('.notice')).toHaveCount(0)
+  await expect(page.getByTestId('isolation-bar')).toHaveCount(0)
   await page.mouse.dblclick(cx - 60, cy - 20)
-  await expect(page.locator('.notice')).toContainText('aislamiento')
+  // la ruta va arriba a la izquierda: capa › forma
+  const bar = page.getByTestId('isolation-bar')
+  await expect(bar).toContainText('Rectángulo')
+  const stage = (await page.locator('.pt-stage').boundingBox())!
+  const at = (await bar.boundingBox())!
+  expect(at.x - stage.x).toBeLessThan(40)
+  expect(at.y - stage.y).toBeLessThan(40)
 
   // la otra forma ya no se puede elegir: un clic sobre ella no la selecciona, Supr no borra nada
   await page.locator('.pt-ptab', { hasText: 'Historial' }).click()
@@ -63,7 +69,27 @@ test('doble clic sobre una forma la aísla y Esc sale del aislamiento', async ()
   await expect(deleted).toHaveCount(1)
   await page.keyboard.press('Control+z')
 
-  // Esc sale del aislamiento
+  // la flecha de la ruta sale del aislamiento y deja la forma seleccionada
+  await page.getByTestId('isolation-exit').click()
+  await expect(bar).toHaveCount(0)
+  await page.keyboard.press('Delete')
+  await expect(deleted).toHaveCount(1)
+  await page.keyboard.press('Control+z')
+
+  // Esc también sale
+  await page.mouse.dblclick(cx - 60, cy - 20)
+  await expect(bar).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.locator('.notice')).toHaveCount(0)
+  await expect(bar).toHaveCount(0)
+
+  // el doble clic en un lugar vacío también sale
+  await page.mouse.dblclick(cx - 60, cy - 20)
+  await expect(bar).toBeVisible()
+  await page.mouse.dblclick(cx, cy + 90)
+  await expect(bar).toHaveCount(0)
+  // y sobre la otra forma (que en aislamiento no se puede elegir) también
+  await page.mouse.dblclick(cx - 60, cy - 20)
+  await expect(bar).toBeVisible()
+  await page.mouse.dblclick(cx + 60, cy - 20)
+  await expect(bar).toHaveCount(0)
 })
