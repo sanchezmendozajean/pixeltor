@@ -116,10 +116,23 @@ export class Transaction {
 
   constructor(
     private readonly s: DocumentSession,
-    private readonly label: string,
+    private label: string,
     private readonly mergeKey?: string
   ) {
     this.before = s.snapshot()
+  }
+
+  /** Cambia el nombre del paso de historial (se conoce al confirmar). */
+  rename(label: string): void {
+    this.label = label
+  }
+
+  /**
+   * Devuelve el documento al estado de antes de la transacción sin dejar paso de historial: sirve
+   * para rehacer una vista previa desde cero (diálogos con «Previsualizar»).
+   */
+  revert(): void {
+    this.s.restore(this.before, this.dirty)
   }
 
   /** Avisa de que se va a modificar `rect` del ráster de la capa (guarda las teselas originales). */

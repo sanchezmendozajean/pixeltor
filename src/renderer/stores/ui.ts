@@ -113,6 +113,8 @@ export const useUiStore = defineStore('ui', {
     boxLock: false,
     /** Tamaño del dock derecho: ancho y alto del cuerpo de los grupos Propiedades y Color. */
     dock: loadDockSize(),
+    /** Diálogo Mover… (Intro con formas seleccionadas). */
+    transformDialog: false,
     /** Diálogo de posición de una guía (doble clic sobre ella). */
     guideDialog: null as null | { id: string; axis: 'h' | 'v' },
     /** Modo vista previa (sin overlays): guarda qué estaba visible para restaurarlo. */

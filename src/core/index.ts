@@ -49,6 +49,7 @@ export {
 export { ellipseOutline, ellipseMasks } from './raster/ellipse'
 export { fillPolygons } from './raster/scan'
 export * from './tools/paths'
+export * from './tools/transform'
 export { apply, invert, multiply, IDENTITY, translation } from './geometry/geometry'
 export { colorAt, ditherThreshold, gradientSampler, gradientT, sortedStops } from './render/paint'
 export { defaultGradient } from './render/shape'

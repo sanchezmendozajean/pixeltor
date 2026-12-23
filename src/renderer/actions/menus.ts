@@ -67,6 +67,8 @@ export const MENUS: MenuDef[] = [
       act('object.sendBackward'),
       act('object.sendBack'),
       sep,
+      act('object.move'),
+      sep,
       act('object.stamp'),
       act('object.stampAll'),
       act('object.convertToPath'),

@@ -55,6 +55,7 @@
       "stamp": "Estampar formas seleccionadas",
       "stampAll": "Estampar todas las formas de la capa",
       "convertToPath": "Convertir en trazado",
+      "move": "Mover…",
       "compound": "Crear trazado compuesto",
       "releaseCompound": "Liberar trazado compuesto",
       "centerAnchors": "Centrar anclas en los píxeles",
@@ -454,6 +455,25 @@
     "none": "—",
     "shapeSize": "Tamaño de la forma (ancho × alto)",
     "calculating": "Calculando efectos…"
+  },
+  "transform": {
+    "title": "Mover",
+    "position": "Posición",
+    "horizontal": "Horizontal",
+    "vertical": "Vertical",
+    "distance": "Distancia",
+    "angle": "Ángulo",
+    "hint": "Vertical positivo = hacia abajo",
+    "rotation": "Rotación",
+    "options": "Opciones",
+    "objects": "Transformar objetos",
+    "patterns": "Transformar patrones",
+    "preview": "Previsualizar",
+    "duplicate": "Duplicar",
+    "copies": "Copias",
+    "copy": "Copiar",
+    "cancel": "Cancelar",
+    "apply": "Aceptar"
   },
   "isolation": {
     "exit": "Salir del modo de aislamiento"

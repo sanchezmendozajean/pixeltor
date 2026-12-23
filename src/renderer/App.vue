@@ -14,6 +14,7 @@ import ColorPickerDialog from '@/dialogs/ColorPickerDialog.vue'
 import ShortcutsDialog from '@/dialogs/ShortcutsDialog.vue'
 import WorkspaceDialog from '@/dialogs/WorkspaceDialog.vue'
 import GuideDialog from '@/dialogs/GuideDialog.vue'
+import TransformDialog from '@/dialogs/TransformDialog.vue'
 import CommandPalette from '@/dialogs/CommandPalette.vue'
 import DialogHost from '@/dialogs/DialogHost.vue'
 import MessageDialog from '@/dialogs/MessageDialog.vue'
@@ -90,5 +91,6 @@ onBeforeUnmount(() => {
     <ShortcutsDialog />
     <WorkspaceDialog />
     <GuideDialog />
+    <TransformDialog />
   </div>
 </template>

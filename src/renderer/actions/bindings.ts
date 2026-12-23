@@ -50,6 +50,7 @@ import {
   deleteStyle,
   documentStyles,
   getShape,
+  findShape,
   moveShapes,
   removeShapes,
   selectShapes,
@@ -284,11 +285,33 @@ export function registerAppActions(): void {
   registerHandler('select.all', { enabled: has, run: () => selectAll(ses()) })
   registerHandler('select.none', { enabled: has, run: () => deselect(ses()) })
   registerHandler('select.invert', { enabled: has, run: () => invertSelection(ses()) })
+  // Mover… con formas seleccionadas: desplazamiento, rotación y copias con vista previa
+  const canMove = () =>
+    shapesSelected() &&
+    !ui.transformDialog &&
+    !ui.guideDialog &&
+    !ui.dialog &&
+    !ui.shortcutsDialog &&
+    !ui.workspaceDialog &&
+    ses().selectedShapes.some((i) => {
+      const f = findShape(ses(), i)
+      return !!f && !f.layer.locked
+    })
+  registerHandler('object.move', {
+    enabled: canMove,
+    run: () => {
+      ui.transformDialog = true
+    }
+  })
+  // Intro: termina el trazado de la pluma o fija los píxeles flotantes y, si no hay nada de eso y
+  // hay formas seleccionadas, abre Mover…
   registerHandler('selection.commit', {
-    enabled: () => has() && (!!activeController?.shapes.penActive || !!ses().selection.floating),
+    enabled: () =>
+      has() && (!!activeController?.shapes.penActive || !!ses().selection.floating || canMove()),
     run: () => {
       if (activeController?.shapes.penActive) activeController.shapes.finishPen(false)
-      else commitFloating(ses())
+      else if (ses().selection.floating) commitFloating(ses())
+      else ui.transformDialog = true
     }
   })
   registerHandler('selection.cancel', {
