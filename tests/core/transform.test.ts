@@ -63,6 +63,21 @@ describe('Mover… (MoveTransform)', () => {
     expect(getShape(s, s.selectedShapes[0]!)!.name).toContain('copia')
   })
 
+  it('copiar sin movimiento crea la copia en el mismo sitio', () => {
+    const { s, a, entries } = setup()
+    const n = entries()
+    const count = () => s.image.layers.reduce((t, l) => t + l.shapes.length, 0)
+    const before = count()
+    const mt = new MoveTransform(s, [a.id])
+    mt.apply({ dx: 0, dy: 0, rotation: 0, copies: 0 })
+    expect(count()).toBe(before) // sin copias ni movimiento no pasa nada
+    mt.apply({ dx: 0, dy: 0, rotation: 0, copies: 1 })
+    expect(count()).toBe(before + 1)
+    mt.end('Duplicar y mover')
+    expect(entries()).toBe(n + 1)
+    expect(getShape(s, s.selectedShapes[0]!)!.transform[4]).toBe(getShape(s, a.id)!.transform[4])
+  })
+
   it('rotar 90° antihorario alrededor del centro de la selección', () => {
     const { s, a } = setup()
     const box = shapesBox(s, [a.id])!

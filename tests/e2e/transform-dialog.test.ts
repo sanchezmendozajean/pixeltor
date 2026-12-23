@@ -95,6 +95,14 @@ test('Aceptar es un único paso; Copiar y Duplicar crean copias', async () => {
   await expect(hist.getByRole('button', { name: 'Mover', exact: true })).toHaveCount(1)
   await expect(rows).toHaveCount(1)
 
+  // Copiar sin mover nada (todo a cero): la copia aparece en el mismo sitio
+  await page.keyboard.press('Enter')
+  await page.getByTestId('transform-copy').click()
+  await expect(dialog).toHaveCount(0)
+  await expect(rows).toHaveCount(2)
+  await page.keyboard.press('Control+z')
+  await expect(rows).toHaveCount(1)
+
   // Copiar: el original se queda y aparece una copia
   await page.keyboard.press('Enter')
   await page.getByTestId('move-h').fill('20')

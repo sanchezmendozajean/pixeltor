@@ -61,12 +61,13 @@ export class MoveTransform {
   apply(p: MoveParams): void {
     this.tx.revert()
     this.lastCopies = []
-    if (!this.center || isIdentityMove(p)) {
+    const copies = Math.max(0, Math.round(p.copies))
+    // sin movimiento y sin copias no hay nada que hacer; con copias, se crean en el mismo sitio
+    if (!this.center || (copies === 0 && isIdentityMove(p))) {
       this.s.emit({ imageId: this.s.activeImageId, dirty: null, structure: true, layerIds: [] })
       return
     }
     const m = moveMatrix(this.center, p)
-    const copies = Math.max(0, Math.round(p.copies))
     const touched: ID[] = []
     for (const id of this.ids) {
       const f = findShape(this.s, id)
