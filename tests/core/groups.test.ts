@@ -10,7 +10,7 @@ import {
   getShape,
   groupShapes,
   hitShape,
-  isolateGroup,
+  isolateShape,
   loadDocument,
   makeAppearance,
   makeRect,
@@ -91,11 +91,24 @@ describe('grupos', () => {
     const { s, a, b } = setup()
     const g = groupShapes(s, [a.id, b.id])!
     expect(hitShape(s, 4, 4)).toBe(g)
-    isolateGroup(s, g)
+    isolateShape(s, g)
     expect(hitShape(s, 4, 4)).toBe(a.id)
     expect(hitShape(s, 15, 15)).toBe(b.id)
-    isolateGroup(s, null)
+    isolateShape(s, null)
     expect(hitShape(s, 4, 4)).toBe(g)
+  })
+
+  it('una forma suelta también se aísla: solo ella se elige y queda seleccionada', () => {
+    const { s, a, b } = setup()
+    expect(hitShape(s, 15, 15)).toBe(b.id)
+    isolateShape(s, a.id)
+    expect(s.selectedShapes).toEqual([a.id])
+    expect(hitShape(s, 4, 4)).toBe(a.id)
+    // la otra forma ya no se puede elegir
+    expect(hitShape(s, 15, 15)).toBeNull()
+    isolateShape(s, null)
+    expect(s.selectedShapes).toEqual([a.id])
+    expect(hitShape(s, 15, 15)).toBe(b.id)
   })
 
   it('organizar y eliminar funcionan dentro de un grupo', () => {

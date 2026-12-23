@@ -29,7 +29,7 @@ import {
   RectRadiusDrag,
   radiusHandleT,
   ShapeRotate,
-  isolateGroup,
+  isolateShape,
   resolveShape,
   computeSnap,
   findShape,
@@ -1413,14 +1413,14 @@ export class ShapeTools {
       ws && ['sel', 'dsel', 'pen', 'addAnchor'].includes(tool) ? hitShape(ws.session, x, y) : null
   }
 
-  /** Doble clic con V sobre un grupo: modo aislamiento. */
+  /** Doble clic con V sobre una forma: modo aislamiento (un grupo deja elegir sus hijos). */
   doubleClick(x: number, y: number): void {
     const ws = this.getWs()
     if (!ws) return
     const s = ws.session
     if (s.isolatedGroup) return
     const id = hitShape(s, x, y)
-    if (id && getShape(s, id)?.kind === 'group') isolateGroup(s, id)
+    if (id) isolateShape(s, id)
   }
 
   convertSelectionToPath(): void {

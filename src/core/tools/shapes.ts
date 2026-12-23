@@ -471,16 +471,21 @@ export function ungroupShapes(s: DocumentSession, ids: ID[]): ID[] {
   return out
 }
 
-/** Entra o sale del modo aislamiento de un grupo (no es un paso de historial). */
-export function isolateGroup(s: DocumentSession, id: ID | null): void {
+/**
+ * Entra o sale del modo aislamiento de una forma (no es un paso de historial). En un grupo solo se
+ * pueden elegir sus hijos; en una forma suelta, solo ella: lo demás no se selecciona ni se mueve.
+ */
+export function isolateShape(s: DocumentSession, id: ID | null): void {
+  let kind: Shape['kind'] | null = null
   if (id) {
     const f = findShape(s, id)
-    if (!f || f.shape.kind !== 'group') return
+    if (!f) return
+    kind = f.shape.kind
   }
   const leaving = s.isolatedGroup
   s.isolatedGroup = id
-  // al salir queda seleccionado el grupo; al entrar, ningún hijo
-  s.selectedShapes = !id && leaving ? [leaving] : []
+  // al salir queda seleccionada la forma aislada; al entrar, ningún hijo (o la propia forma suelta)
+  s.selectedShapes = !id && leaving ? [leaving] : id && kind !== 'group' ? [id] : []
   s.emit({ imageId: s.activeImageId, dirty: null, structure: true, layerIds: [] })
 }
 
@@ -587,6 +592,11 @@ function hitShapeAt(s: DocumentSession, x: number, y: number, reach: number): ID
       if (r && test(r)) return kids[i]!.id
     }
     return null
+  }
+  // una forma suelta aislada: solo ella se puede elegir
+  if (iso) {
+    const r = resolveShape(s, iso.shape.id)
+    return r && test(r) ? iso.shape.id : null
   }
   for (let li = s.image.layers.length - 1; li >= 0; li--) {
     const layer = s.image.layers[li]!

@@ -264,7 +264,7 @@ export class CanvasController {
     }
   }
 
-  /** Doble clic: entra en el modo aislamiento de un grupo (herramienta V). */
+  /** Doble clic: entra en el modo aislamiento de la forma (herramienta V). */
   doubleClick(p: PointerInfo): void {
     const ws = this.getWs()
     if (!ws || this.tools.active !== 'sel') return

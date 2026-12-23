@@ -15,7 +15,7 @@ import {
   arrangeShapes,
   groupShapes,
   ungroupShapes,
-  isolateGroup,
+  isolateShape,
   addEffect,
   addImage,
   canMergeDown,
@@ -302,7 +302,7 @@ export function registerAppActions(): void {
     run: () => {
       // Esc con la pluma termina el trazado abierto (no lo descarta; para quitar anclas está Ctrl+Z)
       if (activeController?.shapes.penActive) activeController.shapes.finishPen(false)
-      else if (ses().isolatedGroup) isolateGroup(ses(), null)
+      else if (ses().isolatedGroup) isolateShape(ses(), null)
       else if (ses().selection.floating) cancelFloating(ses())
       else if (ses().selection.mask) deselect(ses())
       else selectShapes(ses(), [])
