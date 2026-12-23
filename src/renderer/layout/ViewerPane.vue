@@ -25,9 +25,12 @@ import {
   findShape,
   hitShape,
   isolateShape,
+  pickColor,
   selectShapes,
   setActiveImage
 } from '@core/index'
+import { stageSamplers } from '@/app/colorDialog'
+import { rgbaToHex } from '@/stores/colorUtil'
 import type { Workspace } from '@/session/workspace'
 import { type TileMode, type ViewerState, mirrorViewerFlags } from '@/session/viewer'
 import { t } from '@/i18n'
@@ -446,6 +449,13 @@ onMounted(() => {
   gl.refreshColors()
   ro = new ResizeObserver(schedule)
   ro.observe(stage.value!)
+  // el cuentagotas del selector de color toma el color que este visor muestra bajo el cursor
+  stageSamplers.set(stage.value!, (cx, cy) => {
+    const box = stage.value!.getBoundingClientRect()
+    const pt = v().viewport.toImage(cx - box.left, cy - box.top)
+    const c = pickColor(props.ws.session, Math.floor(pt.x), Math.floor(pt.y), true)
+    return c !== null && (c & 255) !== 0 ? `#${rgbaToHex(c).slice(1, 7)}` : null
+  })
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
   document.addEventListener('pointerdown', dismiss, true)

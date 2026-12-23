@@ -951,7 +951,16 @@
     "real": "Real",
     "mode": "Modo de color",
     "cancel": "Cancelar",
-    "accept": "Aceptar"
+    "accept": "Aceptar",
+    "tabColor": "Color",
+    "tabSwatches": "Muestras",
+    "gray": "Gris",
+    "eyedropper": "Cuentagotas: clic sobre el lienzo para tomar un color",
+    "addToSwatches": "Agregar a Muestras",
+    "addToSwatchesTip": "Agrega el color a las muestras del documento",
+    "addedToSwatches": "Agregada",
+    "noSwatches": "El documento no tiene muestras.",
+    "recent": "Usados recientemente"
   },
   "styles": {
     "label": "Estilos gráficos",

@@ -1132,5 +1132,12 @@
     "group": "paneles-16",
     "d": "M8 1.5v13 M1.5 8h13 M6 3.5l2-2 2 2 M6 12.5l2 2 2-2 M3.5 6l-2 2 2 2 M12.5 6l2 2-2 2",
     "f": ""
+  },
+  {
+    "name": "paintColor",
+    "size": 16,
+    "group": "interfaz-16",
+    "d": "M3.5 3.5h9v9h-9z",
+    "f": ""
   }
 ]

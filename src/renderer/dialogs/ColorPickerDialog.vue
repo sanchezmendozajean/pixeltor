@@ -1,19 +1,35 @@
 <script setup lang="ts">
 // Selector de color (doble clic en relleno/contorno de la barra de herramientas): cuadrado
 // saturación/brillo, barra de tono, modos RGB · HSB · HSL con deslizadores, hexadecimal y
-// «Solo colores web». Aceptar aplica el color; Cancelar lo descarta.
+// «Solo colores web», cuentagotas, pestaña de muestras del documento y colores recientes. Aceptar
+// aplica el color; Cancelar lo descarta. Mismo diseño que el selector de Victoria.
 import DialogClose from '@/components/DialogClose.vue'
-import { computed, nextTick, ref, watch } from 'vue'
-import { hslToRgb, rgbToHsl } from '@core/index'
+import PtIcon from '@/components/PtIcon.vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { activePalette, addSwatch, hexToColor, hslToRgb, rgbToHsl } from '@core/index'
 import { hexToHsv, hexToRgba, hsvToHex, rgbaToHex } from '@/stores/colorUtil'
 import { arrowStep, clamp01 } from '@/app/colorKeys'
-import { closeColorDialog, colorDialog } from '@/app/colorDialog'
+import {
+  closeColorDialog,
+  colorDialog,
+  recentColors,
+  rememberColor,
+  sampleScreenColor
+} from '@/app/colorDialog'
 import { useDocumentsStore } from '@/stores/documents'
 import { t } from '@/i18n'
 
-type Mode = 'RGB' | 'HSB' | 'HSL'
+type Mode = 'RGB' | 'HSB' | 'HSL' | 'CMYK' | 'GRAY'
+type Tab = 'color' | 'swatches'
 
 const mode = ref<Mode>('RGB')
+const tab = ref<Tab>('color')
+/** Muestras agregadas desde el selector: cancelar deshace el color, no una muestra añadida a propósito. */
+let addedSwatches: { r: number; g: number; b: number; a: number }[] = []
+const justAdded = ref(false)
+let addedTimer = 0
+/** CMYK no se recupera de RGB (K se reparte con C, M e Y): tras teclearlo se conservan los valores escritos. */
+const typedCmyk = ref<number[] | null>(null)
 const webOnly = ref(false)
 const hsv = ref({ h: 0, s: 0, v: 0 })
 /** Alfa original: el selector sólo cambia el color. */
@@ -33,6 +49,10 @@ watch(colorDialog, async (req) => {
   const full = rgbaToHex(hexToRgba(req.color))
   alphaSuffix = full.slice(7)
   changed = false
+  addedSwatches = []
+  justAdded.value = false
+  typedCmyk.value = null
+  sampling.value = false
   startPos = useDocumentsStore().session?.history.position ?? 0
   hsv.value = hexToHsv(full.slice(0, 7))
   // el redondeo HSV puede variar el hexadecimal: eso no cuenta como cambio del usuario
@@ -76,6 +96,7 @@ const webHex = computed(() => {
 })
 
 function setHex(h: string): void {
+  typedCmyk.value = null
   const full = rgbaToHex(hexToRgba(h)).slice(0, 7)
   const prev = hsv.value
   const n = hexToHsv(full)
@@ -110,6 +131,43 @@ function setHsl(k: 'h' | 's' | 'l', v: number): void {
   if (k === 'h') hsv.value = { ...hsv.value, h: Math.min(360, Math.max(0, v)) }
 }
 
+/** Conversión simple RGB ↔ CMYK (0–100 por canal). */
+function rgbToCmyk(r: number, g: number, b: number): number[] {
+  const k = 1 - Math.max(r, g, b) / 255
+  if (k >= 1) return [0, 0, 0, 100]
+  const f = (x: number): number => Math.round(((1 - x / 255 - k) / (1 - k)) * 100)
+  return [f(r), f(g), f(b), Math.round(k * 100)]
+}
+function cmykToRgb(
+  c: number,
+  m: number,
+  y: number,
+  k: number
+): { r: number; g: number; b: number } {
+  const f = (x: number): number => Math.round(255 * (1 - x / 100) * (1 - k / 100))
+  return { r: f(c), g: f(m), b: f(y) }
+}
+const cmykHex = (v: number[]): string => {
+  const o = cmykToRgb(v[0]!, v[1]!, v[2]!, v[3]!)
+  return `#${[o.r, o.g, o.b].map((x) => x.toString(16).padStart(2, '0')).join('')}`
+}
+function setCmyk(i: number, x: number): void {
+  const v = [...(typedCmyk.value ?? rgbToCmyk(rgb.value.r, rgb.value.g, rgb.value.b))]
+  v[i] = Math.min(100, Math.max(0, Math.round(x)))
+  setHex(cmykHex(v))
+  typedCmyk.value = v
+}
+/** Gris como porcentaje de negro (0 = blanco, 100 = negro). */
+const grayK = computed(() => {
+  const { r, g, b } = rgb.value
+  return Math.round((1 - (0.299 * r + 0.587 * g + 0.114 * b) / 255) * 100)
+})
+function setGray(x: number): void {
+  const v = Math.round(255 * (1 - Math.min(100, Math.max(0, x)) / 100))
+  const h = v.toString(16).padStart(2, '0')
+  setHex(`#${h}${h}${h}`)
+}
+
 interface Row {
   key: string
   label: string
@@ -120,6 +178,7 @@ interface Row {
 }
 
 const hueTrack = 'linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)'
+const docs = useDocumentsStore()
 const rows = computed<Row[]>(() => {
   const { r, g, b } = rgb.value
   const css = (a: number, c: number, d: number) => `rgb(${a},${c},${d})`
@@ -150,6 +209,35 @@ const rows = computed<Row[]>(() => {
         set: (v) => setRgb('b', v)
       }
     ]
+  if (mode.value === 'GRAY')
+    return [
+      {
+        key: 'k',
+        label: 'K',
+        max: 100,
+        value: grayK.value,
+        track: 'linear-gradient(90deg,#fff,#000)',
+        set: (x) => setGray(x)
+      }
+    ]
+  if (mode.value === 'CMYK') {
+    const v = typedCmyk.value ?? rgbToCmyk(r, g, b)
+    return (['C', 'M', 'Y', 'K'] as const).map((label, i) => {
+      const at = (x: number): string => {
+        const w = [...v]
+        w[i] = x
+        return cmykHex(w)
+      }
+      return {
+        key: label.toLowerCase(),
+        label,
+        max: 100,
+        value: v[i]!,
+        track: `linear-gradient(90deg,${at(0)},${at(100)})`,
+        set: (x: number) => setCmyk(i, x)
+      }
+    })
+  }
   if (mode.value === 'HSB') {
     const { h, s, v } = hsv.value
     return [
@@ -271,19 +359,83 @@ function accept(): void {
   const req = colorDialog.value
   if (!req) return
   if (changed) req.onEnd?.()
+  rememberColor(hex.value)
   closeColorDialog()
 }
 /** Cancelar o Esc: se cierra la edición en vivo y se vuelve al estado de antes de abrir. */
 function close(): void {
   const req = colorDialog.value
   if (!req) return
-  if (changed) {
+  const s = useDocumentsStore().session
+  if (changed || addedSwatches.length) {
     req.onEnd?.()
-    useDocumentsStore().session?.history.goTo(startPos)
+    s?.history.goTo(startPos)
+    // cancelar deshace el color, no las muestras que se agregaron a propósito
+    if (s) for (const c of addedSwatches) addSwatch(s, c)
     req.onRevert?.()
   }
   closeColorDialog()
 }
+
+/** Agrega el color actual a las muestras del documento; el selector sigue abierto. */
+function addToSwatches(): void {
+  const s = useDocumentsStore().session
+  if (!s) return
+  const c = { ...rgb.value, a: 255 }
+  if (!addedSwatches.some((x) => x.r === c.r && x.g === c.g && x.b === c.b)) {
+    addSwatch(s, c)
+    addedSwatches.push(c)
+  }
+  justAdded.value = true
+  window.clearTimeout(addedTimer)
+  addedTimer = window.setTimeout(() => (justAdded.value = false), 1500)
+}
+
+/** Muestras del documento y colores recientes: un clic toma ese color. */
+const docSwatches = computed(() => {
+  const s = useDocumentsStore()
+  void s.rev
+  return s.session ? [...activePalette(s.session).swatches] : []
+})
+const swatchHex = (c: { r: number; g: number; b: number }): string =>
+  `#${[c.r, c.g, c.b].map((x) => x.toString(16).padStart(2, '0')).join('')}`.toUpperCase()
+function takeColor(h: string): void {
+  const c = hexToColor(h.slice(0, 7))
+  if (c) setHex(swatchHex(c))
+}
+
+// Cuentagotas: con él activo, un clic sobre el lienzo toma el color que muestra; Esc o un clic fuera lo apagan.
+const sampling = ref(false)
+function stopSampling(): void {
+  sampling.value = false
+  document.body.style.cursor = ''
+  document.removeEventListener('pointerdown', onSampleDown, true)
+  document.removeEventListener('keydown', onSampleKey, true)
+}
+function onSampleDown(e: PointerEvent): void {
+  // el clic es del cuentagotas: ni el lienzo ni el fondo del selector lo ven
+  e.preventDefault()
+  e.stopPropagation()
+  const c = sampleScreenColor(e.clientX, e.clientY)
+  if (c) takeColor(c)
+  stopSampling()
+}
+function onSampleKey(e: KeyboardEvent): void {
+  if (e.key !== 'Escape') return
+  e.stopPropagation()
+  e.stopImmediatePropagation()
+  stopSampling()
+}
+function toggleSampling(): void {
+  if (sampling.value) return stopSampling()
+  sampling.value = true
+  document.body.style.cursor = 'crosshair'
+  document.addEventListener('pointerdown', onSampleDown, true)
+  document.addEventListener('keydown', onSampleKey, true)
+}
+watch(colorDialog, (req) => !req && stopSampling())
+onBeforeUnmount(stopSampling)
+
 function onKey(e: KeyboardEvent): void {
   if (e.key === 'Escape') close()
   else if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'BUTTON') {
@@ -313,10 +465,26 @@ function onKey(e: KeyboardEvent): void {
       @keydown="onKey"
     >
       <div class="head">
+        <PtIcon class="ico" name="paintColor" />
         <div class="title">{{ t('picker.title') }}</div>
         <DialogClose @click="close" />
       </div>
-      <div class="top">
+      <div class="tabs" role="tablist">
+        <button
+          v-for="id in ['color', 'swatches'] as const"
+          :key="id"
+          type="button"
+          role="tab"
+          class="tab"
+          :class="{ 'is-active': tab === id }"
+          :aria-selected="tab === id"
+          :data-testid="`picker-tab-${id}`"
+          @click="tab = id"
+        >
+          {{ t(id === 'color' ? 'picker.tabColor' : 'picker.tabSwatches') }}
+        </button>
+      </div>
+      <div v-if="tab === 'color'" class="top">
         <div
           class="sv"
           role="slider"
@@ -369,12 +537,32 @@ function onKey(e: KeyboardEvent): void {
         </div>
       </div>
 
-      <div class="modes">
-        <select v-model="mode" class="pt-select" :aria-label="t('picker.mode')">
-          <option>RGB</option>
-          <option>HSB</option>
-          <option>HSL</option>
+      <div v-if="tab === 'color'" class="modes">
+        <select
+          v-model="mode"
+          class="pt-select"
+          data-testid="picker-model"
+          :aria-label="t('picker.mode')"
+          @change="typedCmyk = null"
+        >
+          <option value="RGB">RGB</option>
+          <option value="HSB">HSB</option>
+          <option value="HSL">HSL</option>
+          <option value="CMYK">CMYK</option>
+          <option value="GRAY">{{ t('picker.gray') }}</option>
         </select>
+        <button
+          type="button"
+          class="pt-iconbtn pt-iconbtn--28"
+          :class="{ 'is-active': sampling }"
+          :data-tip="t('picker.eyedropper')"
+          :aria-label="t('picker.eyedropper')"
+          :aria-pressed="sampling"
+          data-testid="picker-eyedropper"
+          @click="toggleSampling"
+        >
+          <PtIcon name="eyedrop" />
+        </button>
         <span class="pt-spacer" />
         <input
           class="pt-input hex"
@@ -385,7 +573,7 @@ function onKey(e: KeyboardEvent): void {
         />
       </div>
 
-      <div v-for="r in rows" :key="`${mode}${r.key}`" class="row">
+      <div v-for="r in tab === 'color' ? rows : []" :key="`${mode}${r.key}`" class="row">
         <span class="lbl">{{ r.label }}</span>
         <input
           type="range"
@@ -408,11 +596,74 @@ function onKey(e: KeyboardEvent): void {
         />
       </div>
 
+      <div v-if="tab === 'swatches'" class="lib" data-testid="picker-library">
+        <div class="libhead">
+          <span class="swatch current" :style="{ background: hex }" />
+          <span class="cap">{{ hex.slice(1) }}</span>
+        </div>
+        <div class="libscroll">
+          <span class="cap">{{ t('picker.tabSwatches') }}</span>
+          <div v-if="docSwatches.length" class="chips" data-testid="picker-swatches">
+            <button
+              v-for="sw in docSwatches"
+              :key="sw.id"
+              type="button"
+              class="chip"
+              :style="{ background: swatchHex(sw.color) }"
+              :aria-label="sw.name"
+              :data-tip="sw.name"
+              data-testid="picker-swatch"
+              @click="takeColor(swatchHex(sw.color))"
+            />
+          </div>
+          <span v-else class="empty">{{ t('picker.noSwatches') }}</span>
+          <template v-if="recentColors.length">
+            <span class="cap">{{ t('picker.recent') }}</span>
+            <div class="chips" data-testid="picker-recents">
+              <button
+                v-for="(c, i) in recentColors"
+                :key="`${c}${i}`"
+                type="button"
+                class="chip"
+                :style="{ background: c }"
+                :aria-label="c"
+                :data-tip="c"
+                data-testid="picker-recent"
+                @click="takeColor(c)"
+              />
+            </div>
+          </template>
+        </div>
+      </div>
+
       <div class="foot">
-        <button type="button" class="pt-btn pt-btn--secondary" @click="close">
+        <button
+          type="button"
+          class="pt-btn pt-btn--secondary add"
+          :disabled="!docs.session"
+          :data-tip="t('picker.addToSwatchesTip')"
+          data-testid="picker-add-swatch"
+          @click="addToSwatches"
+        >
+          <PtIcon :name="justAdded ? 'check' : 'swatches'" />
+          {{ justAdded ? t('picker.addedToSwatches') : t('picker.addToSwatches') }}
+        </button>
+        <button
+          type="button"
+          class="pt-btn pt-btn--secondary"
+          data-testid="picker-cancel"
+          @click="close"
+        >
+          <PtIcon name="close" />
           {{ t('picker.cancel') }}
         </button>
-        <button type="button" class="pt-btn pt-btn--primary" @click="accept">
+        <button
+          type="button"
+          class="pt-btn pt-btn--primary"
+          data-testid="picker-ok"
+          @click="accept"
+        >
+          <PtIcon name="check" />
           {{ t('picker.accept') }}
         </button>
       </div>
@@ -438,9 +689,102 @@ function onKey(e: KeyboardEvent): void {
 .head .pt-dialog__close {
   margin-right: calc(-1 * var(--space-2));
 }
+.head {
+  gap: var(--space-3);
+}
+.ico {
+  flex: none;
+  color: var(--text-secondary);
+}
+.ico :deep(path) {
+  fill: currentColor;
+}
 .title {
   font-weight: 600;
   font-size: var(--fs-md);
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+  margin-top: calc(-1 * var(--space-1));
+  border-bottom: 1px solid var(--border);
+}
+.tab {
+  margin: 0;
+  padding: 5px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.tab:hover {
+  color: var(--text-primary);
+}
+.tab.is-active {
+  border-bottom-color: var(--accent);
+  color: var(--text-primary);
+}
+.lib {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  /* tan alto como la pestaña de color, para que el selector no cambie de tamaño */
+  height: 298px;
+}
+.libhead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+}
+.libhead .current {
+  width: 40px;
+}
+.libscroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  overflow-y: auto;
+  margin: -3px;
+  padding: 3px;
+}
+.cap {
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+.empty {
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.chip {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.chip:hover {
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 0 0 1px var(--text-primary);
+}
+.chip:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
 }
 .top {
   display: flex;
@@ -453,6 +797,8 @@ function onKey(e: KeyboardEvent): void {
   flex: none;
   background-image:
     linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
   cursor: crosshair;
 }
 .dot {
@@ -461,8 +807,8 @@ function onKey(e: KeyboardEvent): void {
   height: 10px;
   margin: -5px 0 0 -5px;
   border-radius: 50%;
-  border: 1px solid #fff;
-  box-shadow: 0 0 0 1px #000;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
   pointer-events: none;
 }
 .hue {
@@ -471,19 +817,22 @@ function onKey(e: KeyboardEvent): void {
   height: 180px;
   flex: none;
   background: linear-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }
 .mark {
   position: absolute;
   left: -3px;
   right: -3px;
-  height: 5px;
-  margin-top: -3px;
-  border: 1px solid #000;
-  background: #fff;
+  height: 4px;
+  margin-top: -2px;
+  border: 1px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
   pointer-events: none;
 }
 .side {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -495,21 +844,26 @@ function onKey(e: KeyboardEvent): void {
 }
 .box {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
+  text-align: center;
   gap: 2px;
   color: var(--text-secondary);
 }
 .swatch {
   display: block;
-  width: 72px;
+  width: 100%;
   height: 22px;
   padding: 0;
-  border: 1px solid var(--border-input);
+  border: 0;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 .modes {
   display: flex;
   align-items: center;
+  gap: var(--space-3);
 }
 .modes select {
   width: 100px;
@@ -553,5 +907,13 @@ function onKey(e: KeyboardEvent): void {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
+}
+.foot .pt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.foot .add {
+  margin-right: auto;
 }
 </style>
