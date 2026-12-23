@@ -97,6 +97,16 @@ describe('anclas', () => {
     expect((getShape(s, id) as PathShape).subpaths[0]!.anchors[0]!.p.x).toBeCloseTo(0)
   })
 
+  it('con `exact` un ancla cambia de fase (línea → centro) para quedar sobre una guía', () => {
+    const { s, id } = triangle()
+    const d = new AnchorDrag(s, id, [{ subpath: 0, index: 0, part: 'p' }])
+    d.moveBy(4.5, 0, { x: true })
+    d.end()
+    const p = (getShape(s, id) as PathShape).subpaths[0]!.anchors[0]!.p
+    expect(p.x).toBeCloseTo(4.5)
+    expect(Number.isInteger(p.y)).toBe(true)
+  })
+
   it('editar un ancla de una forma paramétrica la convierte a trazado', () => {
     const s = DocumentSession.create(32, 32)
     const r = makeRect(2, 2, 10, 10, makeAppearance(RED, null))

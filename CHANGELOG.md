@@ -6,6 +6,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ### Corregido
 
+- **Anclas y guías**: al arrastrar un ancla, las guías la atraen también cuando está sobre una arista del píxel (cambia de fase al centro para quedar sobre la guía).
 - **Aislamiento**: ya no se puede seleccionar nada fuera de la forma o grupo aislado, tampoco con el marco de selección ni desde el panel de Capas.
 
 ### Añadido

@@ -33,6 +33,11 @@ export interface SnapPointOptions {
   anchors?: boolean
   /** Puntos propios extra (p. ej. las demás anclas del trazado que se edita). */
   points?: { x: number; y: number }[]
+  /**
+   * El punto puede cambiar de fase (línea ↔ centro de píxel) para quedar sobre una guía: un ancla en
+   * una arista no podría alcanzarla de otro modo. El desplazamiento hacia una guía no se redondea.
+   */
+  phaseFree?: boolean
 }
 
 export interface SnapResult {
@@ -118,19 +123,19 @@ const refsOf = (start: number, size: number): Ref[] =>
  * Posición de la referencia frente a un objetivo de ese tipo; null si no puede coincidir (un centro
  * o un punto que no cae en el centro de un píxel nunca queda sobre una guía).
  */
-function refAt(r: Ref, kind: SnapLine['kind']): number | null {
-  if (kind !== 'guide') return r.v
+function refAt(r: Ref, kind: SnapLine['kind'], free = false): number | null {
+  if (kind !== 'guide' || (free && r.side === 0)) return r.v
   if (r.side !== 0) return r.v - r.side * 0.5
   return Math.abs(r.v - Math.floor(r.v) - 0.5) < 1e-6 ? r.v : null
 }
 
-function best(refs: Ref[], targets: Target[], radius: number, step = 1): number {
+function best(refs: Ref[], targets: Target[], radius: number, step = 1, free = false): number {
   let bestD = Infinity
   let bestPrio = Infinity
   let delta = 0
   for (const ref of refs)
     for (const t of targets) {
-      const at = refAt(ref, t.kind)
+      const at = refAt(ref, t.kind, free)
       if (at === null) continue
       const d = t.pos - at
       if (Math.abs(d) > radius) continue
@@ -142,7 +147,9 @@ function best(refs: Ref[], targets: Target[], radius: number, step = 1): number 
         delta = d
       }
     }
-  return bestD === Infinity ? 0 : Math.round(delta / step) * step
+  if (bestD === Infinity) return 0
+  // un punto que salta de fase para alcanzar una guía queda a medio píxel de la rejilla de entrada
+  return free && bestPrio === PRIORITY.guide ? delta : Math.round(delta / step) * step
 }
 
 /**
@@ -160,13 +167,14 @@ export function computeSnap(
   const { xs, ys } = collectTargets(s, new Set(exclude), opt, extra)
   const rx = refsOf(moving.x, moving.w)
   const ry = refsOf(moving.y, moving.h)
-  const dx = best(rx, xs, radius, extra?.step)
-  const dy = best(ry, ys, radius, extra?.step)
+  const free = !!extra?.phaseFree
+  const dx = best(rx, xs, radius, extra?.step, free)
+  const dy = best(ry, ys, radius, extra?.step, free)
   const lines: SnapLine[] = []
   const b = { x: moving.x + dx, y: moving.y + dy, w: moving.w, h: moving.h }
   for (const r of refsOf(b.x, b.w))
     for (const t of xs)
-      if (Math.abs(t.pos - (refAt(r, t.kind) ?? Infinity)) <= 0.5)
+      if (Math.abs(t.pos - (refAt(r, t.kind, free) ?? Infinity)) <= 0.5)
         lines.push({
           axis: 'v',
           pos: t.pos,
@@ -176,7 +184,7 @@ export function computeSnap(
         })
   for (const r of refsOf(b.y, b.h))
     for (const t of ys)
-      if (Math.abs(t.pos - (refAt(r, t.kind) ?? Infinity)) <= 0.5)
+      if (Math.abs(t.pos - (refAt(r, t.kind, free) ?? Infinity)) <= 0.5)
         lines.push({
           axis: 'h',
           pos: t.pos,

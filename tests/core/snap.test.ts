@@ -188,6 +188,17 @@ describe('guías', () => {
       expect(12 + r.dx).toBe(10.5)
     })
 
+    it('un ancla en una arista salta a la guía (centro de píxel) si se permite cambiar de fase', () => {
+      const s = DocumentSession.create(64, 64)
+      addGuide(s, 'v', 20) // pasa por x = 20,5
+      // ancla en la arista x = 20: sin phaseFree la guía es inalcanzable
+      const fixed = computeSnap(s, { x: 20, y: 5, w: 0, h: 0 }, [], ALL, 1)
+      expect(fixed.dx).toBe(0)
+      const free = computeSnap(s, { x: 20, y: 5, w: 0, h: 0 }, [], ALL, 1, { phaseFree: true })
+      expect(20 + free.dx).toBe(20.5)
+      expect(free.lines.some((l) => l.kind === 'guide' && l.pos === 20.5)).toBe(true)
+    })
+
     it('sin la opción, las anclas de otras formas no cuentan', () => {
       const s = DocumentSession.create(64, 64)
       const other = line([

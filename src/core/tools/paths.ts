@@ -293,8 +293,8 @@ export class AnchorDrag {
   }
 
   /** Desplazamiento acumulado en coordenadas de imagen. */
-  moveBy(dx: number, dy: number): void {
-    for (const { shape, start } of this.groups) this.moveShape(shape, start, dx, dy)
+  moveBy(dx: number, dy: number, exact?: { x?: boolean; y?: boolean }): void {
+    for (const { shape, start } of this.groups) this.moveShape(shape, start, dx, dy, exact)
     this.s.emit({
       imageId: this.s.activeImageId,
       dirty: null,
@@ -306,7 +306,13 @@ export class AnchorDrag {
     })
   }
 
-  private moveShape(shape: PathShape, start: DragStart[], dx: number, dy: number): void {
+  private moveShape(
+    shape: PathShape,
+    start: DragStart[],
+    dx: number,
+    dy: number,
+    exact?: { x?: boolean; y?: boolean }
+  ): void {
     const d = localDelta(shape.transform, dx, dy)
     for (const st of start) {
       const a = shape.subpaths[st.sub]!.anchors[st.i]!
@@ -315,7 +321,12 @@ export class AnchorDrag {
         // las anclas se colocan siempre en el centro de un píxel; los tiradores las acompañan
         const m = shape.transform
         const from = apply(m, st.pt)
-        const to = { x: snapAnchorAxis(from.x, dx), y: snapAnchorAxis(from.y, dy) }
+        // `exact`: el ajuste a una guía puede cambiar la fase (línea ↔ centro); sigue en pasos de 0,5
+        const half = (v: number): number => Math.round(v * 2) / 2
+        const to = {
+          x: exact?.x ? half(from.x + dx) : snapAnchorAxis(from.x, dx),
+          y: exact?.y ? half(from.y + dy) : snapAnchorAxis(from.y, dy)
+        }
         const dl = localDelta(m, to.x - from.x, to.y - from.y)
         np = { x: st.pt.x + dl.x, y: st.pt.y + dl.y }
         a.p = np

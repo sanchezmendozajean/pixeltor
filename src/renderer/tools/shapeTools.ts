@@ -14,6 +14,7 @@ import {
   type Shape,
   type Vec2,
   AnchorDrag,
+  anchorPhase,
   snapAnchorAxis,
   AnchorPull,
   SegmentDrag,
@@ -1074,6 +1075,7 @@ export class ShapeTools {
         const frac = free || !!a.pt0
         let dx = frac ? p.fx - a.fx0 : p.x - a.x0
         let dy = frac ? p.fy - a.fy0 : p.y - a.y0
+        let exact: { x?: boolean; y?: boolean } | undefined
         if (free) {
           this.snapLines = []
         } else if (mods.shift) {
@@ -1098,13 +1100,20 @@ export class ShapeTools {
             shapeIds,
             {
               anchors: true,
+              phaseFree: true,
               points: this.staticAnchors(shapeIds)
             }
           )
+          // fuera de la rejilla con la fase de entrada = el ancla salta de fase para quedar sobre una guía
+          const off = (v: number, v0: number): boolean => {
+            const f = v - anchorPhase(v0)
+            return Math.abs(f - Math.round(f)) > 1e-6
+          }
+          exact = { x: off(q.x, a.pt0.x), y: off(q.y, a.pt0.y) }
           dx = q.x - a.pt0.x
           dy = q.y - a.pt0.y
         }
-        ;(a.ad ??= a.open()).moveBy(dx, dy)
+        ;(a.ad ??= a.open()).moveBy(dx, dy, exact)
       }
       return
     }
