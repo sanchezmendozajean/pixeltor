@@ -3,9 +3,9 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-// Ctrl+8 trae la forma un nivel adelante y Ctrl+9 la envía un nivel atrás.
+// Ctrl+Mayús+8 trae la forma un nivel adelante y Ctrl+Mayús+9 la envía un nivel atrás.
 
-test('Ctrl+8 y Ctrl+9 reordenan la forma seleccionada', async () => {
+test('Ctrl+Mayús+8 y Ctrl+Mayús+9 reordenan la forma seleccionada', async () => {
   const env = { ...process.env } as Record<string, string>
   delete env['ELECTRON_RUN_AS_NODE']
   const app = await electron.launch({
@@ -29,10 +29,10 @@ test('Ctrl+8 y Ctrl+9 reordenan la forma seleccionada', async () => {
     await page.keyboard.press('v')
     await page.locator('.pt-ptab', { hasText: 'Historial' }).click()
     const arranged = page.locator('.hist').getByRole('button', { name: 'Organizar' })
-    // la forma de arriba queda seleccionada tras dibujarla: Ctrl+9 la baja un nivel
-    await page.keyboard.press('Control+9')
+    // la forma de arriba queda seleccionada tras dibujarla: Ctrl+Mayús+9 la baja un nivel
+    await page.keyboard.press('Control+Shift+9')
     await expect(arranged).toHaveCount(1)
-    await page.keyboard.press('Control+8')
+    await page.keyboard.press('Control+Shift+8')
     await expect(arranged).toHaveCount(2)
   } finally {
     await app.evaluate(({ app: a }) => a.exit(0))

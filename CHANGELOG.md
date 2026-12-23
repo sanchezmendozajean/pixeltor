@@ -14,7 +14,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ### Añadido
 
-- **Atajos de orden**: Ctrl+8 trae adelante y Ctrl+9 envía atrás (Ctrl+] y Ctrl+[ siguen valiendo). «Crear trazado compuesto» pasa de Ctrl+8 a Ctrl+Mayús+8.
+- **Atajos de orden**: Ctrl+Mayús+8 trae adelante y Ctrl+Mayús+9 envía atrás (Ctrl+] y Ctrl+[ siguen valiendo). «Crear trazado compuesto» conserva Ctrl+8.
 - **Selector de color** con el diseño de Victoria: pestañas Color y Muestras (muestras del documento y colores recientes), cuentagotas que toma el color del lienzo, «Agregar a Muestras», modelos CMYK y Gris (además de RGB, HSB y HSL) y botones con icono. Cancelar deshace el color pero conserva las muestras agregadas.
 - **Paneles flotantes** de la columna de iconos: se arrastran por la cabecera, se redimensionan por cualquier borde o esquina (tamaño mínimo 220×140), recuerdan su sitio y tamaño por panel y no salen de la ventana.
 - **Avisos dentro de la aplicación**: el aviso de actualización («no se actualiza sola», «hay una versión nueva», «está lista», errores) usa un modal propio con el estilo de Pixeltor en lugar del diálogo del sistema. Esc equivale al botón de cancelar y Intro al marcado.

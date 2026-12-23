@@ -30,14 +30,13 @@ describe('registro de acciones', () => {
     }
   })
 
-  it('Ctrl+8 trae adelante y Ctrl+9 envía atrás (los corchetes siguen valiendo)', () => {
-    expect(ACTION_MAP.get('object.bringForward')?.shortcut).toBe('Ctrl+8')
-    expect(ACTION_MAP.get('object.sendBackward')?.shortcut).toBe('Ctrl+9')
+  it('Ctrl+Mayús+8 trae adelante y Ctrl+Mayús+9 envía atrás (los corchetes siguen valiendo)', () => {
+    expect(ACTION_MAP.get('object.bringForward')?.shortcut).toBe('Ctrl+Shift+8')
+    expect(ACTION_MAP.get('object.sendBackward')?.shortcut).toBe('Ctrl+Shift+9')
     expect(ACTION_MAP.get('object.bringForward')?.alt).toContain('Ctrl+]')
     expect(ACTION_MAP.get('object.sendBackward')?.alt).toContain('Ctrl+[')
-    // el trazado compuesto cedió Ctrl+8
-    expect(ACTION_MAP.get('object.compound')?.shortcut).toBe('Ctrl+Shift+8')
-    expect(eventToShortcut(ev('8', 'Digit8', { ctrlKey: true, shiftKey: true }))).toBe(
+    expect(ACTION_MAP.get('object.compound')?.shortcut).toBe('Ctrl+8')
+    expect(eventToShortcut(ev('*', 'Digit8', { ctrlKey: true, shiftKey: true }))).toBe(
       'Ctrl+Shift+8'
     )
   })
