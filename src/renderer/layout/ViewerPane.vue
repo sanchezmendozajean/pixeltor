@@ -362,7 +362,7 @@ function onWheel(e: WheelEvent): void {
   enter()
   e.preventDefault()
   const box = stage.value!.getBoundingClientRect()
-  v().viewport.stepZoom(e.deltaY < 0 ? 1 : -1, e.clientX - box.left, e.clientY - box.top)
+  v().viewport.wheelZoom(e.deltaY < 0 ? 1 : -1, e.clientX - box.left, e.clientY - box.top)
   props.ws.syncFrom(v())
   props.ws.refreshView()
 }

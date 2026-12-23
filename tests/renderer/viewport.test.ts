@@ -44,4 +44,30 @@ describe('Viewport', () => {
     v.stepZoom(-1)
     expect(v.zoom).toBe(0.25)
   })
+
+  it('la rueda cambia el zoom de 20 % en 20 % y respeta los límites', () => {
+    const v = new Viewport(8, 8)
+    v.resize(100, 100)
+    v.zoom = 1
+    v.wheelZoom(1)
+    expect(v.zoomPercent).toBe(120)
+    v.wheelZoom(1)
+    expect(v.zoomPercent).toBe(140)
+    v.wheelZoom(-1)
+    v.wheelZoom(-1)
+    expect(v.zoomPercent).toBe(100)
+    // desde un valor que no es múltiplo de 20 se alinea al siguiente
+    v.zoom = 1.1
+    v.wheelZoom(1)
+    expect(v.zoomPercent).toBe(120)
+    v.zoom = 1.1
+    v.wheelZoom(-1)
+    expect(v.zoomPercent).toBe(100)
+    v.zoom = 64
+    v.wheelZoom(1)
+    expect(v.zoomPercent).toBe(6400)
+    v.zoom = 0.25
+    v.wheelZoom(-1)
+    expect(v.zoomPercent).toBe(25)
+  })
 })

@@ -91,6 +91,13 @@ export class Viewport {
     this.setZoom(next, anchorX, anchorY)
   }
 
+  /** Paso de la rueda del ratón: de 20 % en 20 % (100 → 120 → 140…), sin saltar entre niveles preferentes. */
+  wheelZoom(dir: 1 | -1, anchorX = this.width / 2, anchorY = this.height / 2): void {
+    const pct = Math.round(this.zoom * 100)
+    const next = dir > 0 ? (Math.floor(pct / 20) + 1) * 20 : (Math.ceil(pct / 20) - 1) * 20
+    this.setZoom(next / 100, anchorX, anchorY)
+  }
+
   panBy(dx: number, dy: number): void {
     this.panX += dx
     this.panY += dy

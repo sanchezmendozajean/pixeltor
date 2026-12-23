@@ -6,6 +6,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ### Corregido
 
+- **Zoom con la rueda**: cambia de 20 % en 20 % (antes saltaba entre niveles de 100 % en 100 % o más). Los atajos y la herramienta Zoom conservan los niveles preferentes.
 - **Indicador de relleno/contorno**: sigue a la forma seleccionada también cuando se edita desde Propiedades (antes solo se actualizaba al cambiar la selección).
 - **Anclas y guías**: al arrastrar un ancla, las guías la atraen también cuando está sobre una arista del píxel (cambia de fase al centro para quedar sobre la guía).
 - **Aislamiento**: ya no se puede seleccionar nada fuera de la forma o grupo aislado, tampoco con el marco de selección ni desde el panel de Capas.
