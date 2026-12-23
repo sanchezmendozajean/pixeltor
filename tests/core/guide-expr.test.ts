@@ -27,10 +27,10 @@ describe('posición de guías por expresión', () => {
     const s = DocumentSession.create(64, 32)
     const id = addGuide(s, 'v', 10)
     expect(setGuidePos(s, id, 30.4)).toBe(true)
-    expect(s.image.guides![0]!.pos).toBe(30)
+    expect(s.image.guides![0]!.pos).toBe(30.5)
     expect(setGuidePos(s, id, 30)).toBe(false)
     s.undo()
-    expect(s.image.guides![0]!.pos).toBe(10)
+    expect(s.image.guides![0]!.pos).toBe(10.5)
   })
 })
 

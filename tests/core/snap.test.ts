@@ -100,8 +100,10 @@ describe('ajuste de puntos', () => {
     // y=63 engancha al borde inferior del lienzo (64)
     expect(r.dy).toBe(0)
     expect(computeSnap(s, { x: 30, y: 63, w: 0, h: 0 }, [], ALL, 2).dy).toBe(1)
+    // las guías van por el centro del píxel (25 → 25,5): un punto en el centro del píxel siguiente la toma
     addGuide(s, 'v', 25)
-    expect(computeSnap(s, { x: 26, y: 40, w: 0, h: 0 }, [], ALL, 2).dx).toBe(-1)
+    expect(s.image.guides![0]!.pos).toBe(25.5)
+    expect(computeSnap(s, { x: 26.5, y: 40, w: 0, h: 0 }, [], ALL, 2).dx).toBe(-1)
   })
 })
 
@@ -116,14 +118,26 @@ describe('guías', () => {
     expect(s.history.entries.length).toBe(n + 1)
     d.end()
     expect(s.history.entries.length).toBe(n + 2)
-    expect(s.image.guides![0]!.pos).toBe(30)
+    expect(s.image.guides![0]!.pos).toBe(30.5)
     s.undo()
-    expect(s.image.guides![0]!.pos).toBe(20)
+    expect(s.image.guides![0]!.pos).toBe(20.5)
     s.undo()
     expect(s.image.guides).toHaveLength(0)
     s.redo()
     expect(removeGuide(s, id)).toBe(true)
     expect(s.image.guides).toHaveLength(0)
+  })
+
+  it('una caja se acopla a una guía por el centro de su píxel de borde', () => {
+    const { s, b } = setup()
+    addGuide(s, 'v', 25) // 25,5
+    // borde izquierdo en x = 26 → el centro de su primer píxel (26,5) queda a 1 px de la guía (25,5)
+    const left = computeSnap(s, { x: 26, y: 50, w: 4, h: 6 }, [b.id], ALL, 2)
+    expect(26 + left.dx).toBe(25)
+    expect(left.lines.some((l) => l.kind === 'guide' && l.pos === 25.5)).toBe(true)
+    // borde derecho en x + w = 27 → el centro de su último píxel (26,5) también queda a 1 px
+    const right = computeSnap(s, { x: 23, y: 50, w: 4, h: 6 }, [b.id], ALL, 2)
+    expect(23 + right.dx).toBe(22)
   })
 
   describe('anclas', () => {

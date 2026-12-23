@@ -24,7 +24,7 @@ watch(
   async (g) => {
     if (!g) return
     const cur = docs.session?.image.guides?.find((x) => x.id === g.id)
-    text.value = String(cur?.pos ?? 0)
+    text.value = String(Math.floor(cur?.pos ?? 0))
     await nextTick()
     input.value?.focus()
     input.value?.select()

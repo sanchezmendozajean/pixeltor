@@ -8,6 +8,7 @@ import {
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pixelCorner } from './pixelGeometry'
 
 let app: ElectronApplication
 let page: Page
@@ -77,9 +78,15 @@ test('reglas y guías: crear arrastrando desde la regla y eliminar devolviéndol
   await expect(page.locator('.hist').getByRole('button', { name: 'Crear guía' })).toHaveCount(1)
   await page.screenshot({ path: 'test-results/f3-guias.png' })
 
-  // con V, arrastrar la guía de vuelta a la regla la elimina
+  // con V, arrastrar la guía de vuelta a la regla la elimina; la guía pasa por el centro del píxel
   await page.keyboard.press('v')
-  await page.mouse.move(box.x + 300, box.y + 200)
+  const zoom =
+    Number.parseInt(
+      (await page.locator('.pt-viewport .pt-select.zoom').first().innerText()).replace(/\D/g, ''),
+      10
+    ) / 100
+  const guideY = (await pixelCorner(page, box.x + 300, box.y + 200, zoom)).y + zoom / 2
+  await page.mouse.move(box.x + 300, guideY)
   await page.mouse.down()
   await page.mouse.move(box.x + 300, box.y + 8, { steps: 6 })
   await page.mouse.up()

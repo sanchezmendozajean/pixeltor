@@ -194,7 +194,7 @@ export function resizeImage(s: DocumentSession, width: number, height: number): 
   if (img.guides)
     img.guides = img.guides.map((g) => ({
       ...g,
-      pos: Math.round(g.pos * (g.axis === 'v' ? sx : sy))
+      pos: Math.floor(g.pos * (g.axis === 'v' ? sx : sy)) + 0.5
     }))
   s.selection = { mask: null, floating: null }
   s.selectedShapes = []

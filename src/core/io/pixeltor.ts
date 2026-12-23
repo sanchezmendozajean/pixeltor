@@ -123,6 +123,11 @@ export function loadDocument(bytes: Uint8Array): LoadedDocument {
     img.width = clampSize(img.width)
     img.height = clampSize(img.height)
     img.layers.forEach((layer: Layer) => sanitizeLayer(layer))
+    // las guías van por el centro de los píxeles: las de archivos antiguos (en una arista) se llevan al
+    // centro del píxel que sigue a su arista (la última, al del borde)
+    for (const g of img.guides ?? [])
+      if (Number.isInteger(g.pos))
+        g.pos = Math.min(g.pos, (g.axis === 'v' ? img.width : img.height) - 1) + 0.5
     sanitizeGroups(img.layers)
     dedupeShapeIds(img.layers)
     for (const layer of img.layers) {

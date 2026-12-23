@@ -97,13 +97,42 @@ function collectTargets(
   return { xs, ys }
 }
 
-function best(refs: number[], targets: Target[], radius: number, step = 1): number {
+/**
+ * Referencias de la forma que se mueve en un eje: borde menor, centro y borde mayor. Las guías van
+ * por el centro de los píxeles, así que frente a ellas el borde de una caja cuenta por el centro de
+ * su píxel de borde (media casilla hacia dentro). Un punto (ancla) no tiene bordes.
+ */
+interface Ref {
+  v: number
+  side: -1 | 0 | 1
+}
+const refsOf = (start: number, size: number): Ref[] =>
+  size === 0
+    ? [{ v: start, side: 0 }]
+    : [
+        { v: start, side: -1 },
+        { v: start + size / 2, side: 0 },
+        { v: start + size, side: 1 }
+      ]
+/**
+ * Posición de la referencia frente a un objetivo de ese tipo; null si no puede coincidir (un centro
+ * o un punto que no cae en el centro de un píxel nunca queda sobre una guía).
+ */
+function refAt(r: Ref, kind: SnapLine['kind']): number | null {
+  if (kind !== 'guide') return r.v
+  if (r.side !== 0) return r.v - r.side * 0.5
+  return Math.abs(r.v - Math.floor(r.v) - 0.5) < 1e-6 ? r.v : null
+}
+
+function best(refs: Ref[], targets: Target[], radius: number, step = 1): number {
   let bestD = Infinity
   let bestPrio = Infinity
   let delta = 0
-  for (const r of refs)
+  for (const ref of refs)
     for (const t of targets) {
-      const d = t.pos - r
+      const at = refAt(ref, t.kind)
+      if (at === null) continue
+      const d = t.pos - at
       if (Math.abs(d) > radius) continue
       const prio = PRIORITY[t.kind]
       // gana el más cercano; a igual distancia, guías y lienzo antes que objetos
@@ -129,15 +158,15 @@ export function computeSnap(
   extra?: SnapPointOptions
 ): SnapResult {
   const { xs, ys } = collectTargets(s, new Set(exclude), opt, extra)
-  const rx = [moving.x, moving.x + moving.w / 2, moving.x + moving.w]
-  const ry = [moving.y, moving.y + moving.h / 2, moving.y + moving.h]
+  const rx = refsOf(moving.x, moving.w)
+  const ry = refsOf(moving.y, moving.h)
   const dx = best(rx, xs, radius, extra?.step)
   const dy = best(ry, ys, radius, extra?.step)
   const lines: SnapLine[] = []
   const b = { x: moving.x + dx, y: moving.y + dy, w: moving.w, h: moving.h }
-  for (const r of [b.x, b.x + b.w / 2, b.x + b.w])
+  for (const r of refsOf(b.x, b.w))
     for (const t of xs)
-      if (Math.abs(t.pos - r) <= 0.5)
+      if (Math.abs(t.pos - (refAt(r, t.kind) ?? Infinity)) <= 0.5)
         lines.push({
           axis: 'v',
           pos: t.pos,
@@ -145,9 +174,9 @@ export function computeSnap(
           to: Math.max(b.y + b.h, t.span?.[1] ?? b.y + b.h),
           kind: t.kind
         })
-  for (const r of [b.y, b.y + b.h / 2, b.y + b.h])
+  for (const r of refsOf(b.y, b.h))
     for (const t of ys)
-      if (Math.abs(t.pos - r) <= 0.5)
+      if (Math.abs(t.pos - (refAt(r, t.kind) ?? Infinity)) <= 0.5)
         lines.push({
           axis: 'h',
           pos: t.pos,
@@ -160,9 +189,17 @@ export function computeSnap(
 
 // ---------- Guías ----------
 
+/**
+ * Posición de una guía que pasa por `v` (en imagen): el centro del píxel que lo contiene. Las guías
+ * van por el centro de los píxeles, como las anclas y los tiradores de la caja.
+ */
+export function guideCenter(v: number): number {
+  return Math.floor(v + 1e-9) + 0.5
+}
+
 export function addGuide(s: DocumentSession, axis: 'h' | 'v', pos: number): ID {
   const tx = s.begin('Crear guía')
-  const g: Guide = { id: newId(), axis, pos: Math.round(pos) }
+  const g: Guide = { id: newId(), axis, pos: guideCenter(pos) }
   ;(s.image.guides ??= []).push(g)
   tx.commit({ model: true })
   return g.id
@@ -194,7 +231,7 @@ export class GuideDrag {
   static create(s: DocumentSession, axis: 'h' | 'v', pos: number): GuideDrag {
     const drag = new GuideDrag(s, newId(), 'Crear guía')
     drag.changed = true
-    ;(s.image.guides ??= []).push({ id: drag.id, axis, pos: Math.round(pos) })
+    ;(s.image.guides ??= []).push({ id: drag.id, axis, pos: guideCenter(pos) })
     s.emit({ imageId: s.activeImageId, dirty: null, structure: true, layerIds: [] })
     return drag
   }
@@ -202,8 +239,8 @@ export class GuideDrag {
   moveTo(pos: number): void {
     const g = this.s.image.guides?.find((x) => x.id === this.id)
     if (!g) return
-    if (g.pos !== Math.round(pos)) this.changed = true
-    g.pos = Math.round(pos)
+    if (g.pos !== guideCenter(pos)) this.changed = true
+    g.pos = guideCenter(pos)
     this.s.emit({ imageId: this.s.activeImageId, dirty: null, structure: true, layerIds: [] })
   }
 
@@ -295,10 +332,12 @@ export function evalExpr(text: string, percentOf?: number): number | null {
   return Math.round(v)
 }
 
-/** Coloca la guía en `pos` (entero) como un único paso de historial. */
+/** Coloca la guía en el centro del píxel `pos` (índice entero) como un único paso de historial. */
 export function setGuidePos(s: DocumentSession, id: ID, pos: number): boolean {
   const g = s.image.guides?.find((x) => x.id === id)
-  const p = Math.round(pos)
+  // «100 %» es el borde derecho/inferior: la guía va por el centro del último píxel
+  const size = g?.axis === 'v' ? s.image.width : s.image.height
+  const p = guideCenter(Math.min(Math.round(pos), size - 1))
   if (!g || g.pos === p) return false
   const tx = s.begin('Mover guía')
   g.pos = p
