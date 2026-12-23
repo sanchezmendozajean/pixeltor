@@ -63,6 +63,13 @@ test('doble clic sobre una forma la aísla y Esc sale del aislamiento', async ()
   await page.mouse.click(cx + 60, cy - 20)
   await page.keyboard.press('Delete')
   await expect(deleted).toHaveCount(0)
+  // un marco que cruza la otra forma tampoco la elige
+  await page.mouse.move(cx + 20, cy - 80)
+  await page.mouse.down()
+  await page.mouse.move(cx + 100, cy + 40, { steps: 4 })
+  await page.mouse.up()
+  await page.keyboard.press('Delete')
+  await expect(deleted).toHaveCount(0)
   // la forma aislada sí
   await page.mouse.click(cx - 60, cy - 20)
   await page.keyboard.press('Delete')

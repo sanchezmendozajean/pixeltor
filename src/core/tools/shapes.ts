@@ -161,8 +161,20 @@ export function removeShapes(s: DocumentSession, ids: ID[]): boolean {
   return any
 }
 
+/** ¿Se puede elegir la forma con el aislamiento actual? Sin aislamiento, siempre. */
+export function canSelectShape(s: DocumentSession, id: ID): boolean {
+  if (!s.isolatedGroup) return true
+  if (id === s.isolatedGroup) return true
+  const iso = findShape(s, s.isolatedGroup)
+  if (!iso || iso.shape.kind !== 'group') return false
+  const inside = (list: Shape[]): boolean =>
+    list.some((c) => c.id === id || (c.kind === 'group' && inside(c.children)))
+  return inside(iso.shape.children)
+}
+
 export function selectShapes(s: DocumentSession, ids: ID[]): void {
-  s.selectedShapes = ids
+  // en aislamiento solo se pueden elegir la forma aislada o los hijos del grupo aislado
+  s.selectedShapes = s.isolatedGroup ? ids.filter((i) => canSelectShape(s, i)) : ids
   s.emit({ imageId: s.activeImageId, dirty: null, structure: true, layerIds: [] })
 }
 

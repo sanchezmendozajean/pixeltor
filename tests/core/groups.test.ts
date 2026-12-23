@@ -18,6 +18,7 @@ import {
   removeShapes,
   resolveShape,
   saveDocument,
+  selectShapes,
   stampShapes,
   ungroupShapes
 } from '@core/index'
@@ -109,6 +110,18 @@ describe('grupos', () => {
     isolateShape(s, null)
     expect(s.selectedShapes).toEqual([a.id])
     expect(hitShape(s, 15, 15)).toBe(b.id)
+  })
+
+  it('en aislamiento no se puede seleccionar nada ajeno (marco, capas, etc.)', () => {
+    const { s, a, b } = setup()
+    isolateShape(s, a.id)
+    selectShapes(s, [a.id, b.id])
+    expect(s.selectedShapes).toEqual([a.id])
+    selectShapes(s, [b.id])
+    expect(s.selectedShapes).toEqual([])
+    isolateShape(s, null)
+    selectShapes(s, [a.id, b.id])
+    expect(s.selectedShapes).toEqual([a.id, b.id])
   })
 
   it('organizar y eliminar funcionan dentro de un grupo', () => {

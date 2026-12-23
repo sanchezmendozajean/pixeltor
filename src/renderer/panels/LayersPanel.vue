@@ -8,6 +8,7 @@ import {
   MIRROR_TYPES,
   moveShapesToLayer,
   reorderShapes,
+  canSelectShape,
   selectShapes,
   setLayerMirrorEnabled,
   updateShape
@@ -71,6 +72,7 @@ const opacityPct = computed(() => Math.round((active.value?.opacity ?? 1) * 100)
 function onShapeClick(layerId: string, id: string, e: MouseEvent): void {
   const s = docs.session
   if (!s) return
+  if (!canSelectShape(s, id)) return
   s.setActiveLayer(layerId)
   // Una capa bloqueada no permite seleccionar sus formas (igual que en el lienzo).
   if (docs.layers.find((l) => l.id === layerId)?.locked) return

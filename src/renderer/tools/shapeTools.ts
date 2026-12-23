@@ -55,6 +55,7 @@ import {
   deleteAnchor,
   deleteAnchors,
   getShape,
+  canSelectShape,
   hitShape,
   makeAppearance,
   makeEllipse,
@@ -819,7 +820,7 @@ export class ShapeTools {
     for (const layer of s.image.layers) {
       if (!layer.visible || layer.locked) continue
       for (const sh of layer.shapes) {
-        if (!sh.visible || sh.locked) continue
+        if (!sh.visible || sh.locked || !canSelectShape(s, sh.id)) continue
         const b = shapeBounds(s, sh.id)
         // primero la caja (barato) y luego los píxeles realmente pintados
         if (

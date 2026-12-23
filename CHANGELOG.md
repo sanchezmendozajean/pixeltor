@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ## [Sin publicar]
 
+### Corregido
+
+- **Aislamiento**: ya no se puede seleccionar nada fuera de la forma o grupo aislado, tampoco con el marco de selección ni desde el panel de Capas.
+
 ### Añadido
 
 - **Paneles flotantes** de la columna de iconos: se arrastran por la cabecera, se redimensionan por cualquier borde o esquina (tamaño mínimo 220×140), recuerdan su sitio y tamaño por panel y no salen de la ventana.
