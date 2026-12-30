@@ -365,7 +365,14 @@ function onWheel(e: WheelEvent): void {
   enter()
   e.preventDefault()
   const box = stage.value!.getBoundingClientRect()
-  v().viewport.wheelZoom(e.deltaY < 0 ? 1 : -1, e.clientX - box.left, e.clientY - box.top)
+  // con Alt el zoom avanza de 50 % en 50 %; sin él, de 20 % en 20 %
+  v().viewport.wheelZoom(
+    // con Alt algunos sistemas reparten la rueda en deltaX
+    (e.deltaY || e.deltaX) < 0 ? 1 : -1,
+    e.clientX - box.left,
+    e.clientY - box.top,
+    e.altKey ? 50 : 20
+  )
   props.ws.syncFrom(v())
   props.ws.refreshView()
 }

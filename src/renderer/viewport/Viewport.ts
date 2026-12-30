@@ -91,10 +91,13 @@ export class Viewport {
     this.setZoom(next, anchorX, anchorY)
   }
 
-  /** Paso de la rueda del ratón: de 20 % en 20 % (100 → 120 → 140…), sin saltar entre niveles preferentes. */
-  wheelZoom(dir: 1 | -1, anchorX = this.width / 2, anchorY = this.height / 2): void {
+  /**
+   * Paso de la rueda del ratón: de 20 % en 20 % (100 → 120 → 140…), o del tamaño `step` (con Alt, de
+   * 50 % en 50 %), sin saltar entre niveles preferentes.
+   */
+  wheelZoom(dir: 1 | -1, anchorX = this.width / 2, anchorY = this.height / 2, step = 20): void {
     const pct = Math.round(this.zoom * 100)
-    const next = dir > 0 ? (Math.floor(pct / 20) + 1) * 20 : (Math.ceil(pct / 20) - 1) * 20
+    const next = dir > 0 ? (Math.floor(pct / step) + 1) * step : (Math.ceil(pct / step) - 1) * step
     this.setZoom(next / 100, anchorX, anchorY)
   }
 

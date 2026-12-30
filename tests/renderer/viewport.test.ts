@@ -70,4 +70,24 @@ describe('Viewport', () => {
     v.wheelZoom(-1)
     expect(v.zoomPercent).toBe(25)
   })
+
+  it('con paso de 50 % la rueda avanza de 50 en 50', () => {
+    const v = new Viewport(8, 8)
+    v.resize(100, 100)
+    v.zoom = 1
+    v.wheelZoom(1, 50, 50, 50)
+    expect(v.zoomPercent).toBe(150)
+    v.wheelZoom(1, 50, 50, 50)
+    expect(v.zoomPercent).toBe(200)
+    v.wheelZoom(-1, 50, 50, 50)
+    v.wheelZoom(-1, 50, 50, 50)
+    expect(v.zoomPercent).toBe(100)
+    // desde un valor intermedio se alinea al siguiente múltiplo de 50
+    v.zoom = 1.2
+    v.wheelZoom(1, 50, 50, 50)
+    expect(v.zoomPercent).toBe(150)
+    v.zoom = 1.2
+    v.wheelZoom(-1, 50, 50, 50)
+    expect(v.zoomPercent).toBe(100)
+  })
 })
