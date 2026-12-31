@@ -219,8 +219,10 @@ export function anchorPhase(v: number): 0 | 0.5 {
  * anclas avanzan de 1 px en 1 px y conservan su fase, centro de píxel (n + 0,5) o línea de la
  * rejilla (n), de modo que un círculo de diámetro par o impar no cambia de fase al moverlo.
  */
-export function snapAnchorAxis(v: number, d: number): number {
-  const phase = anchorPhase(v)
+export function snapAnchorAxis(v: number, d: number, corner = false): number {
+  // un ancla de esquina (sin tiradores) siempre acaba en el centro de un píxel: así se corrige la
+  // que venía en una arista de una versión anterior. Las suaves (elipses) conservan su fase.
+  const phase = corner ? 0.5 : anchorPhase(v)
   return Math.floor(v + d - phase + 0.5 + 1e-9) + phase
 }
 
@@ -321,11 +323,12 @@ export class AnchorDrag {
         // las anclas se colocan siempre en el centro de un píxel; los tiradores las acompañan
         const m = shape.transform
         const from = apply(m, st.pt)
+        const corner = !st.in && !st.out
         // `exact`: el ajuste a una guía puede cambiar la fase (línea ↔ centro); sigue en pasos de 0,5
         const half = (v: number): number => Math.round(v * 2) / 2
         const to = {
-          x: exact?.x ? half(from.x + dx) : snapAnchorAxis(from.x, dx),
-          y: exact?.y ? half(from.y + dy) : snapAnchorAxis(from.y, dy)
+          x: exact?.x ? half(from.x + dx) : snapAnchorAxis(from.x, dx, corner),
+          y: exact?.y ? half(from.y + dy) : snapAnchorAxis(from.y, dy, corner)
         }
         const dl = localDelta(m, to.x - from.x, to.y - from.y)
         np = { x: st.pt.x + dl.x, y: st.pt.y + dl.y }

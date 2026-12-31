@@ -247,6 +247,8 @@ export class ShapeTools {
     started: boolean
     /** Posición de lienzo del ancla arrastrada (null si se arrastra un tirador). */
     pt0: Vec2 | null
+    /** El ancla arrastrada no tiene tiradores: se encaja siempre al centro de un píxel. */
+    corner: boolean
     shapeId: ID
     /** Posición fraccionaria del ratón al pulsar: los tiradores se mueven libres, sin ajuste a píxel. */
     fx0: number
@@ -843,6 +845,13 @@ export class ShapeTools {
     if (!onActive && owner) s.setActiveLayer(owner.id)
   }
 
+  /** ¿El ancla no tiene tiradores (esquina)? */
+  private isCornerAnchor(r: { shapeId: ID; subpath: number; index: number }): boolean {
+    const sh = getShape(this.getWs()!.session, r.shapeId)
+    const a = sh?.kind === 'path' ? sh.subpaths[r.subpath]?.anchors[r.index] : undefined
+    return !!a && !a.in && !a.out
+  }
+
   /** Posición de lienzo de un ancla. */
   private anchorWorld(r: { shapeId: ID; subpath: number; index: number }): Vec2 | null {
     const sh = getShape(this.getWs()!.session, r.shapeId)
@@ -942,6 +951,7 @@ export class ShapeTools {
         y0: p.y,
         started: false,
         pt0: hit.part === 'p' ? this.anchorWorld(hit) : null,
+        corner: hit.part === 'p' && this.isCornerAnchor(hit),
         shapeId: hit.shapeId,
         fx0: p.fx,
         fy0: p.fy,
@@ -1095,8 +1105,8 @@ export class ShapeTools {
           // las anclas avanzan de 1 px en 1 px y también se encajan a las demás anclas (las del propio trazado incluidas)
           const shapeIds = [...new Set([a.shapeId, ...this.anchorSel.map((r) => r.shapeId)])]
           const q = this.snapPt(
-            snapAnchorAxis(a.pt0.x, dx),
-            snapAnchorAxis(a.pt0.y, dy),
+            snapAnchorAxis(a.pt0.x, dx, a.corner),
+            snapAnchorAxis(a.pt0.y, dy, a.corner),
             shapeIds,
             {
               anchors: true,
@@ -1106,7 +1116,7 @@ export class ShapeTools {
           )
           // fuera de la rejilla con la fase de entrada = el ancla salta de fase para quedar sobre una guía
           const off = (v: number, v0: number): boolean => {
-            const f = v - anchorPhase(v0)
+            const f = v - (a.corner ? 0.5 : anchorPhase(v0))
             return Math.abs(f - Math.round(f)) > 1e-6
           }
           exact = { x: off(q.x, a.pt0.x), y: off(q.y, a.pt0.y) }

@@ -6,6 +6,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ### Corregido
 
+- **Anclas**: un ancla de esquina (sin tiradores) que venía en la arista de un píxel, de una versión anterior, se corrige al centro del píxel al moverla. Las anclas suaves (elipses) conservan su fase.
 - **Mover…**: «Copiar» (y Duplicar) con todos los valores a cero crea la copia en el mismo sitio; antes no hacía nada.
 - **Zoom con la rueda**: cambia de 20 % en 20 % (antes saltaba entre niveles de 100 % en 100 % o más). Los atajos y la herramienta Zoom conservan los niveles preferentes. Con Alt pulsado avanza de 50 % en 50 %.
 - **Indicador de relleno/contorno**: sigue a la forma seleccionada también cuando se edita desde Propiedades (antes solo se actualizaba al cambiar la selección).

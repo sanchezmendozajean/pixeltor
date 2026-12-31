@@ -19,6 +19,7 @@ import {
   getShape,
   makeAppearance,
   makeEllipse,
+  makePath,
   makePolygon,
   makeRect,
   makeStar,
@@ -91,10 +92,34 @@ describe('anclas', () => {
     d.end()
     expect(s.history.entries.length).toBe(n + 1)
     const sh = getShape(s, id) as PathShape
-    // el ancla estaba sobre una línea de la rejilla y sigue en ella: 0 + 4 → 4
-    expect(sh.subpaths[0]!.anchors[0]!.p.x).toBeCloseTo(4)
+    // el ancla de esquina estaba sobre una línea de la rejilla (de una versión anterior): al moverla
+    // se corrige al centro de un píxel, 0 + 4 → 4,5
+    expect(sh.subpaths[0]!.anchors[0]!.p.x).toBeCloseTo(4.5)
     s.undo()
     expect((getShape(s, id) as PathShape).subpaths[0]!.anchors[0]!.p.x).toBeCloseTo(0)
+  })
+
+  it('un ancla de esquina que viene en una arista se corrige al centro del píxel al moverla', () => {
+    const s = DocumentSession.create(32, 32)
+    const corner = (x: number, y: number) => ({
+      p: { x, y },
+      in: null,
+      out: null,
+      type: 'corner' as const
+    })
+    const sh = makePath(
+      [{ anchors: [corner(4, 4), corner(20, 4), corner(20, 12), corner(4, 12)], closed: true }],
+      makeAppearance(RED, null)
+    )
+    addShape(s, sh)
+    const d = new AnchorDrag(s, sh.id, [{ subpath: 0, index: 1, part: 'p' }])
+    d.moveBy(3, 0)
+    d.end()
+    const an = (getShape(s, sh.id) as PathShape).subpaths[0]!.anchors
+    expect(an[1]!.p.x).toBeCloseTo(23.5) // 20 + 3 → centro del píxel
+    expect(an[1]!.p.y).toBeCloseTo(4.5)
+    // las que no se mueven no se tocan
+    expect(an[0]!.p).toEqual({ x: 4, y: 4 })
   })
 
   it('con `exact` un ancla cambia de fase (línea → centro) para quedar sobre una guía', () => {
@@ -104,7 +129,7 @@ describe('anclas', () => {
     d.end()
     const p = (getShape(s, id) as PathShape).subpaths[0]!.anchors[0]!.p
     expect(p.x).toBeCloseTo(4.5)
-    expect(Number.isInteger(p.y)).toBe(true)
+    expect(p.y).toBeCloseTo(-9.5) // la otra coordenada (6 en lienzo) también se corrige al centro, 6,5
   })
 
   it('editar un ancla de una forma paramétrica la convierte a trazado', () => {
