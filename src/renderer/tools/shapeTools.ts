@@ -1434,7 +1434,7 @@ export class ShapeTools {
   }
 
   /** Doble clic con V: sobre una forma entra en aislamiento (un grupo deja elegir sus hijos); en un lugar vacío sale. */
-  doubleClick(x: number, y: number): void {
+  doubleClick(x: number, y: number, exitOnly = false): void {
     const ws = this.getWs()
     if (!ws) return
     const s = ws.session
@@ -1444,7 +1444,7 @@ export class ShapeTools {
       if (!id) isolateShape(s, null)
       return
     }
-    if (id) isolateShape(s, id)
+    if (id && !exitOnly) isolateShape(s, id)
   }
 
   convertSelectionToPath(): void {

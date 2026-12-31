@@ -99,4 +99,14 @@ test('doble clic sobre una forma la aísla y Esc sale del aislamiento', async ()
   await expect(bar).toBeVisible()
   await page.mouse.dblclick(cx + 60, cy - 20)
   await expect(bar).toHaveCount(0)
+
+  // con la Selección directa, el doble clic en un lugar vacío también sale del aislamiento
+  await page.mouse.dblclick(cx - 60, cy - 20)
+  await expect(bar).toBeVisible()
+  await page.keyboard.press('a')
+  await page.mouse.dblclick(cx, cy + 90)
+  await expect(bar).toHaveCount(0)
+  // y con ella el doble clic sobre una forma no aísla
+  await page.mouse.dblclick(cx - 60, cy - 20)
+  await expect(bar).toHaveCount(0)
 })

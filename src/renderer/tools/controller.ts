@@ -264,10 +264,20 @@ export class CanvasController {
     }
   }
 
-  /** Doble clic: entra en el modo aislamiento de la forma (herramienta V). */
+  /**
+   * Doble clic: entra en el modo aislamiento de la forma (herramienta V). Con la Selección directa
+   * (A) solo sirve para salir de un aislamiento haciendo doble clic en un lugar vacío.
+   */
   doubleClick(p: PointerInfo): void {
     const ws = this.getWs()
-    if (!ws || this.tools.active !== 'sel') return
+    if (!ws) return
+    if (this.tools.active === 'dsel') {
+      if (!ws.session.isolatedGroup) return
+      const q = ws.viewport.toImage(p.sx, p.sy)
+      this.shapes.doubleClick(Math.floor(q.x), Math.floor(q.y), true)
+      return
+    }
+    if (this.tools.active !== 'sel') return
     // doble clic sobre una guía: diálogo para indicar su posición
     if (!p.ctrl && !this.shapes.overSelectionControl(p.sx, p.sy)) {
       const g = this.guideAt(ws, p.sx, p.sy)
